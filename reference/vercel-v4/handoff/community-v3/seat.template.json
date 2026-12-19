@@ -1,0 +1,53 @@
+{
+  "id": "replace-seat-id",
+  "propId": "cream-chair",
+  "facing": "SE",
+  "localPixels": {
+    "seat": {
+      "x": 75,
+      "y": 210
+    },
+    "feet": {
+      "x": 100,
+      "y": 292
+    },
+    "status": "provisional-preview-markers-measure-against-prop"
+  },
+  "world": {
+    "seat": {
+      "x": 0,
+      "y": 0
+    },
+    "approach": {
+      "x": 0,
+      "y": 1
+    },
+    "exit": {
+      "x": 1,
+      "y": 1
+    }
+  },
+  "capacity": 1,
+  "occupancyAuthority": "server",
+  "states": [
+    "free",
+    "reserved",
+    "approaching",
+    "sit-down",
+    "seated-idle",
+    "seated-work",
+    "stand-up"
+  ],
+  "releaseOn": [
+    "disconnect",
+    "cancel",
+    "failed-path",
+    "stand-up-complete"
+  ],
+  "depthLayers": [
+    "chair-back",
+    "character",
+    "chair-front",
+    "desk-front"
+  ]
+}

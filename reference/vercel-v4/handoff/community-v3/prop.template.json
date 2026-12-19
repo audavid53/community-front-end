@@ -1,0 +1,41 @@
+{
+  "id": "replace-prop-id",
+  "category": "furniture",
+  "source": "",
+  "camera": {
+    "projection": "orthographic",
+    "elevationDegrees": 35.264,
+    "light": "upper-left"
+  },
+  "footprint": {
+    "w": 1,
+    "h": 1
+  },
+  "origin": {
+    "x": 0,
+    "y": 0
+  },
+  "collider": {
+    "authorInMap": true,
+    "solid": true
+  },
+  "facings": [
+    "SE",
+    "SW",
+    "NE",
+    "NW"
+  ],
+  "layers": [
+    "rear",
+    "front"
+  ],
+  "seat": null,
+  "approachClearanceTiles": 2,
+  "status": "draft",
+  "approvals": {
+    "silhouette": false,
+    "scale": false,
+    "anchor": false,
+    "walkway": false
+  }
+}

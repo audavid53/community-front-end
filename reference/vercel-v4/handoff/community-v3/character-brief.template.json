@@ -1,0 +1,139 @@
+{
+  "id": "replace-character-id",
+  "name": "",
+  "status": "brief",
+  "identity": {
+    "skinTone": "",
+    "face": "",
+    "hair": "",
+    "outfit": "",
+    "shoes": "",
+    "asymmetricDetails": [],
+    "accessories": []
+  },
+  "camera": {
+    "projection": "orthographic",
+    "elevationDegrees": 35.264,
+    "worldAzimuthDegrees": 45,
+    "light": "upper-left"
+  },
+  "export": {
+    "cell": {
+      "w": 200,
+      "h": 300
+    },
+    "feet": {
+      "x": 100,
+      "y": 292
+    },
+    "directions": [
+      "S",
+      "SE",
+      "E",
+      "NE",
+      "N",
+      "NW",
+      "W",
+      "SW"
+    ],
+    "actions": [
+      {
+        "id": "idle",
+        "targetFrames": 4,
+        "fps": 3,
+        "loop": true,
+        "sourceRigOrLayers": "",
+        "approvedDirections": [],
+        "status": "to-author"
+      },
+      {
+        "id": "sit-down",
+        "targetFrames": 4,
+        "fps": 6,
+        "loop": false,
+        "sourceRigOrLayers": "",
+        "approvedDirections": [],
+        "status": "to-author"
+      },
+      {
+        "id": "seated-work",
+        "targetFrames": 4,
+        "fps": 3,
+        "loop": true,
+        "sourceRigOrLayers": "",
+        "approvedDirections": [],
+        "status": "to-author"
+      },
+      {
+        "id": "stand-up",
+        "targetFrames": 4,
+        "fps": 6,
+        "loop": false,
+        "sourceRigOrLayers": "",
+        "approvedDirections": [],
+        "status": "to-author"
+      },
+      {
+        "id": "wave",
+        "targetFrames": 4,
+        "fps": 6,
+        "loop": false,
+        "sourceRigOrLayers": "",
+        "approvedDirections": [],
+        "status": "to-author"
+      },
+      {
+        "id": "present",
+        "targetFrames": 4,
+        "fps": 6,
+        "loop": true,
+        "sourceRigOrLayers": "",
+        "approvedDirections": [],
+        "status": "to-author"
+      },
+      {
+        "id": "celebrate",
+        "targetFrames": 4,
+        "fps": 6,
+        "loop": false,
+        "sourceRigOrLayers": "",
+        "approvedDirections": [],
+        "status": "to-author"
+      },
+      {
+        "id": "phone",
+        "targetFrames": 4,
+        "fps": 3,
+        "loop": true,
+        "sourceRigOrLayers": "",
+        "approvedDirections": [],
+        "status": "to-author"
+      },
+      {
+        "id": "carry-laptop",
+        "targetFrames": 4,
+        "fps": 3,
+        "loop": true,
+        "sourceRigOrLayers": "",
+        "approvedDirections": [],
+        "status": "to-author"
+      },
+      {
+        "id": "walk",
+        "targetFrames": 8,
+        "fps": 6,
+        "loop": true,
+        "sourceRigOrLayers": "",
+        "approvedDirections": [],
+        "status": "to-author"
+      }
+    ]
+  },
+  "approval": {
+    "identity": false,
+    "motion": false,
+    "contacts": false,
+    "allDirections": false,
+    "sourceRightsRecorded": false
+  }
+}

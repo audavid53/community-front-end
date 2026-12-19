@@ -1,0 +1,859 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Career Compass · Character & environment kit</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f3ee;color:#242735;font:15px/1.55 system-ui,sans-serif}a{color:#535db6}header,main{max-width:1280px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;gap:24px;border-bottom:1px solid #dad9d5}h1{font-size:30px;line-height:1.2;margin:6px 0 12px;letter-spacing:-1px}h2{font-size:23px;letter-spacing:-.5px}p{margin:8px 0;color:#5a6070}.eyebrow{font-size:11px;font-weight:750;letter-spacing:1.5px;color:#626aab;text-transform:uppercase}.tag{display:inline-block;background:#e9e9f5;border-radius:6px;padding:5px 9px;font-size:12px;color:#535ba3}.layout{display:grid;grid-template-columns:205px 1fr 260px;gap:22px}section,.panel{background:white;border:1px solid #dededb;border-radius:12px;padding:22px}.actions{display:grid;gap:6px}.actions button{border:0;background:transparent;text-align:left;border-radius:7px;padding:10px 12px;font:inherit;color:#626777;cursor:pointer}.actions button[aria-pressed=true]{background:#ececf7;color:#505aa8;font-weight:700}button,select{font:inherit}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}.button{border:1px solid #dadce5;border-radius:7px;background:white;color:#444d8f;padding:8px 14px;cursor:pointer}.primary{background:#5c6ad6;color:white;border-color:#5c6ad6}.stage{display:flex;justify-content:center;align-items:center;min-height:360px;background-color:#f4f5f3;background-image:linear-gradient(45deg,#e7e9e5 25%,transparent 25%),linear-gradient(-45deg,#e7e9e5 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e7e9e5 75%),linear-gradient(-45deg,transparent 75%,#e7e9e5 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0;border-radius:9px;overflow:hidden}.stage.dark{background:#202633}canvas{width:240px;height:360px;max-width:100%;object-fit:contain}.small{font-size:12px;color:#6b7081}.warning{background:#fcf2d9;color:#75602e;padding:12px;border-radius:7px;font-size:12px}.stat{border-top:1px solid #e5e5e1;padding:12px 0}.stat b{display:block;color:#33394b}.environment{margin-top:28px;display:grid;grid-template-columns:2fr 1fr;gap:24px}.environment img{width:100%;border-radius:9px}.props{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}.prop{padding:16px;background:white;border:1px solid #dededb;border-radius:10px}.prop img{width:100%;height:180px;object-fit:contain}.prop a{font-size:12px}.footer{padding:24px 0;font-size:12px;color:#727784}label{cursor:pointer}input[type=range]{max-width:100px;vertical-align:middle}#sheet{width:100%;height:auto;max-height:240px;object-fit:contain;background:#e8eae6;border-radius:8px}details{margin-top:20px}summary{cursor:pointer;font-weight:650}a.download{display:inline-block;margin:6px 10px 6px 0}.steps{padding-left:20px}.steps li{margin:10px 0}@media(max-width:950px){.layout{grid-template-columns:160px 1fr}.notes{grid-column:1/-1}.environment{grid-template-columns:1fr}.props{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){header{display:block}main,header{padding:18px}.layout{grid-template-columns:1fr}.actions{grid-template-columns:repeat(2,1fr)}.props{grid-template-columns:1fr 1fr}.prop img{height:120px}}
+</style></head><body><header><div><div class="eyebrow">Career Compass · Art direction v3</div><h1>One character. A shared asset language.</h1><p>Review Amara’s actions, chair alignment and a warmer five-person learning space.</p></div><div><span class="tag">Authoring templates · SE facing</span><br><a class="download" href="http://localhost:5173/">Open Community</a></div></header><main><div class="layout"><aside class="panel"><div class="eyebrow">Character actions</div><nav id="actions" class="actions" aria-label="Character actions"></nav><p class="small">One facing is supplied for blocking. Eight-direction production coverage remains to be authored.</p></aside><section><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 id="actionName">Seated work</h2><span class="tag" id="frame">Frame 1 / 4</span></div><div class="stage" id="stage"><canvas id="preview" width="400" height="600" aria-label="Animated character preview"></canvas></div><div class="controls"><button class="button primary" id="play">Pause</button><button class="button" id="step">Step frame</button><label class="small">Speed <input aria-label="Playback speed" id="speed" type="range" min="1" max="12" value="3"><span id="fps">3 fps</span></label></div><div class="controls small"><label><input id="guides" type="checkbox" checked> Feet & seat guides</label><label><input id="dark" type="checkbox"> Dark background</label><label><input id="chain" type="checkbox" checked> Follow transitions</label></div><p id="status" class="small"></p><details><summary>Inspect all four keyframes</summary><img id="sheet" alt="Four keyframes for the selected action"><a id="downloadStrip" class="download" download>Download strip</a><a id="downloadMeta" class="download" download>Frame layout & timing</a></details></section><aside class="panel notes"><div class="eyebrow">Developer contract</div><h2>Keep the character grounded.</h2><div class="stat"><b>200 × 300 pixels</b><span class="small">Four frames per action strip. Frame index runs left to right.</span></div><div class="stat"><b>Feet: 100, 292</b><span class="small">Shared registration baseline. Seat marker: 75, 210, for initial fit review.</span></div><div class="stat"><b>Sit → work → stand</b><span class="small">Transitions play once. Seated work loops. Occupancy and seat direction belong to the game server.</span></div><p class="warning">Generated keyframes are drafts. Walk alternation, hand positions, prop contacts and in-between poses need artist approval. These strips have not replaced the live Arena character.</p><p class="small">Phone and laptop actions include their props as a visual reference. Export separate hand-held layers for a production equipment system.</p></aside></div><section class="environment"><div><div class="eyebrow">Environment direction</div><h2>A place to learn, work and take a breath.</h2><img data-asset="hub-concept.webp" alt="Isometric oak and glass learning hub with reception, five desks and a break nook"></div><div><span class="tag">Layout & material concept</span><h2>Public → team → break</h2><p>A welcoming reception leads into a five-person room with clear circulation. Glass preserves visibility; oak and plants soften the workspace.</p><ol class="steps"><li>Keep reception access separate from employee work areas.</li><li>Use five personal workstations and a shared review area.</li><li>Keep routes clear and use a quiet indigo threshold.</li><li>Build walls, glass, floor and props as separate layers.</li></ol><p class="warning">This is an environment concept, not a walkable replacement map. The developer kit includes a proposed tile layout and layer contract for implementation.</p><a data-link="hub-concept.webp" download class="download">Download environment concept</a></div></section><h2 style="margin-top:30px">Matching prop templates</h2><p>Six cutouts to guide more furniture. Review footprint, scale, facing and contact points before placing them in the world.</p><div id="props" class="props"></div><div class="footer">Original generated artwork · sources and registration metadata included in the handoff. SoWork study assets remain separately labelled reference-only.</div></main>
+<script>const KIT={
+  "version": 3,
+  "character": "Amara",
+  "scope": "single-facing authoring prototype, not an eight-direction runtime atlas",
+  "cell": {
+    "w": 200,
+    "h": 300
+  },
+  "feet": {
+    "x": 100,
+    "y": 292
+  },
+  "seatGuide": {
+    "x": 75,
+    "y": 210
+  },
+  "actions": [
+    {
+      "id": "idle",
+      "label": "idle",
+      "file": "idle.webp",
+      "frames": 4,
+      "fps": 3,
+      "loop": true,
+      "next": null,
+      "direction": "SE",
+      "status": "generated-keyframes-needs-motion-review",
+      "registration": [
+        {
+          "source": {
+            "left": 115,
+            "top": 20,
+            "width": 110,
+            "height": 249
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 44,
+            "y": 55
+          }
+        },
+        {
+          "source": {
+            "left": 336,
+            "top": 20,
+            "width": 109,
+            "height": 249
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 43,
+            "y": 55
+          }
+        },
+        {
+          "source": {
+            "left": 575,
+            "top": 20,
+            "width": 110,
+            "height": 249
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 44,
+            "y": 55
+          }
+        },
+        {
+          "source": {
+            "left": 799,
+            "top": 20,
+            "width": 110,
+            "height": 249
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 44,
+            "y": 55
+          }
+        }
+      ]
+    },
+    {
+      "id": "walk-blocking",
+      "label": "walk blocking",
+      "file": "walk-blocking.webp",
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "next": null,
+      "direction": "SE",
+      "status": "blocking-needs-rig-pass",
+      "registration": [
+        {
+          "source": {
+            "left": 104,
+            "top": 278,
+            "width": 132,
+            "height": 247
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 34,
+            "y": 57
+          }
+        },
+        {
+          "source": {
+            "left": 329,
+            "top": 278,
+            "width": 123,
+            "height": 248
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 37,
+            "y": 56
+          }
+        },
+        {
+          "source": {
+            "left": 565,
+            "top": 278,
+            "width": 136,
+            "height": 248
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 35,
+            "y": 56
+          }
+        },
+        {
+          "source": {
+            "left": 796,
+            "top": 278,
+            "width": 123,
+            "height": 247
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 41,
+            "y": 57
+          }
+        }
+      ]
+    },
+    {
+      "id": "sit-down",
+      "label": "sit down",
+      "file": "sit-down.webp",
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "next": "seated-work",
+      "direction": "SE",
+      "status": "generated-keyframes-needs-motion-review",
+      "registration": [
+        {
+          "source": {
+            "left": 116,
+            "top": 528,
+            "width": 117,
+            "height": 245
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 45,
+            "y": 59
+          }
+        },
+        {
+          "source": {
+            "left": 341,
+            "top": 541,
+            "width": 139,
+            "height": 232
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 48,
+            "y": 72
+          }
+        },
+        {
+          "source": {
+            "left": 576,
+            "top": 544,
+            "width": 128,
+            "height": 230
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 45,
+            "y": 73
+          }
+        },
+        {
+          "source": {
+            "left": 817,
+            "top": 548,
+            "width": 118,
+            "height": 226
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 61,
+            "y": 77
+          }
+        }
+      ]
+    },
+    {
+      "id": "seated-work",
+      "label": "seated work",
+      "file": "seated-work.webp",
+      "frames": 4,
+      "fps": 3,
+      "loop": true,
+      "next": null,
+      "direction": "SE",
+      "status": "generated-keyframes-needs-motion-review",
+      "registration": [
+        {
+          "source": {
+            "left": 109,
+            "top": 786,
+            "width": 121,
+            "height": 227
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 38,
+            "y": 76
+          }
+        },
+        {
+          "source": {
+            "left": 347,
+            "top": 786,
+            "width": 122,
+            "height": 228
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 54,
+            "y": 75
+          }
+        },
+        {
+          "source": {
+            "left": 583,
+            "top": 786,
+            "width": 123,
+            "height": 227
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 52,
+            "y": 76
+          }
+        },
+        {
+          "source": {
+            "left": 820,
+            "top": 786,
+            "width": 122,
+            "height": 228
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 64,
+            "y": 75
+          }
+        }
+      ]
+    },
+    {
+      "id": "stand-up",
+      "label": "stand up",
+      "file": "stand-up.webp",
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "next": "idle",
+      "direction": "SE",
+      "status": "generated-keyframes-needs-motion-review",
+      "registration": [
+        {
+          "source": {
+            "left": 106,
+            "top": 1044,
+            "width": 129,
+            "height": 217
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 35,
+            "y": 86
+          }
+        },
+        {
+          "source": {
+            "left": 344,
+            "top": 1019,
+            "width": 138,
+            "height": 238
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 51,
+            "y": 66
+          }
+        },
+        {
+          "source": {
+            "left": 570,
+            "top": 1017,
+            "width": 122,
+            "height": 240
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 40,
+            "y": 64
+          }
+        },
+        {
+          "source": {
+            "left": 810,
+            "top": 1014,
+            "width": 105,
+            "height": 244
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 54,
+            "y": 60
+          }
+        }
+      ]
+    },
+    {
+      "id": "wave",
+      "label": "wave",
+      "file": "wave.webp",
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "next": "idle",
+      "direction": "SE",
+      "status": "generated-keyframes-needs-motion-review",
+      "registration": [
+        {
+          "source": {
+            "left": 108,
+            "top": 1266,
+            "width": 143,
+            "height": 251
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 37,
+            "y": 54
+          }
+        },
+        {
+          "source": {
+            "left": 339,
+            "top": 1266,
+            "width": 134,
+            "height": 251
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 46,
+            "y": 54
+          }
+        },
+        {
+          "source": {
+            "left": 580,
+            "top": 1270,
+            "width": 134,
+            "height": 247
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 49,
+            "y": 57
+          }
+        },
+        {
+          "source": {
+            "left": 810,
+            "top": 1267,
+            "width": 112,
+            "height": 250
+          },
+          "sourceScale": 0.95,
+          "destination": {
+            "x": 54,
+            "y": 54
+          }
+        }
+      ]
+    },
+    {
+      "id": "present",
+      "label": "present",
+      "file": "present.webp",
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "next": null,
+      "direction": "SE",
+      "status": "generated-keyframes-needs-motion-review",
+      "registration": [
+        {
+          "source": {
+            "left": 119,
+            "top": 10,
+            "width": 176,
+            "height": 304
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 50,
+            "y": 55
+          }
+        },
+        {
+          "source": {
+            "left": 417,
+            "top": 8,
+            "width": 183,
+            "height": 307
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 49,
+            "y": 53
+          }
+        },
+        {
+          "source": {
+            "left": 700,
+            "top": 11,
+            "width": 206,
+            "height": 302
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 31,
+            "y": 56
+          }
+        },
+        {
+          "source": {
+            "left": 1010,
+            "top": 9,
+            "width": 184,
+            "height": 305
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 44,
+            "y": 54
+          }
+        }
+      ]
+    },
+    {
+      "id": "celebrate",
+      "label": "celebrate",
+      "file": "celebrate.webp",
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "next": "idle",
+      "direction": "SE",
+      "status": "generated-keyframes-needs-motion-review",
+      "registration": [
+        {
+          "source": {
+            "left": 120,
+            "top": 323,
+            "width": 134,
+            "height": 304
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 50,
+            "y": 55
+          }
+        },
+        {
+          "source": {
+            "left": 395,
+            "top": 322,
+            "width": 175,
+            "height": 305
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 31,
+            "y": 54
+          }
+        },
+        {
+          "source": {
+            "left": 719,
+            "top": 324,
+            "width": 133,
+            "height": 303
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 46,
+            "y": 56
+          }
+        },
+        {
+          "source": {
+            "left": 1013,
+            "top": 326,
+            "width": 136,
+            "height": 301
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 46,
+            "y": 57
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone",
+      "label": "phone",
+      "file": "phone.webp",
+      "frames": 4,
+      "fps": 3,
+      "loop": true,
+      "next": null,
+      "direction": "SE",
+      "status": "generated-keyframes-needs-motion-review",
+      "registration": [
+        {
+          "source": {
+            "left": 119,
+            "top": 635,
+            "width": 141,
+            "height": 306
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 50,
+            "y": 53
+          }
+        },
+        {
+          "source": {
+            "left": 417,
+            "top": 634,
+            "width": 142,
+            "height": 308
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 49,
+            "y": 52
+          }
+        },
+        {
+          "source": {
+            "left": 723,
+            "top": 635,
+            "width": 139,
+            "height": 307
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 49,
+            "y": 53
+          }
+        },
+        {
+          "source": {
+            "left": 1021,
+            "top": 634,
+            "width": 140,
+            "height": 308
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 52,
+            "y": 52
+          }
+        }
+      ]
+    },
+    {
+      "id": "carry-laptop",
+      "label": "carry laptop",
+      "file": "carry-laptop.webp",
+      "frames": 4,
+      "fps": 3,
+      "loop": true,
+      "next": null,
+      "direction": "SE",
+      "status": "generated-keyframes-needs-motion-review",
+      "registration": [
+        {
+          "source": {
+            "left": 119,
+            "top": 949,
+            "width": 134,
+            "height": 300
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 50,
+            "y": 58
+          }
+        },
+        {
+          "source": {
+            "left": 420,
+            "top": 948,
+            "width": 132,
+            "height": 300
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 51,
+            "y": 58
+          }
+        },
+        {
+          "source": {
+            "left": 721,
+            "top": 950,
+            "width": 137,
+            "height": 298
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 48,
+            "y": 60
+          }
+        },
+        {
+          "source": {
+            "left": 1025,
+            "top": 949,
+            "width": 130,
+            "height": 299
+          },
+          "sourceScale": 0.78,
+          "destination": {
+            "x": 56,
+            "y": 59
+          }
+        }
+      ]
+    },
+    {
+      "id": "walk",
+      "label": "walk",
+      "file": "walk.webp",
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "next": null,
+      "direction": "SE",
+      "status": "blocking-needs-rig-pass",
+      "registration": [
+        {
+          "source": {
+            "left": 79,
+            "top": 10,
+            "width": 369,
+            "height": 693
+          },
+          "sourceScale": 0.34,
+          "destination": {
+            "x": 0,
+            "y": 56
+          }
+        },
+        {
+          "source": {
+            "left": 625,
+            "top": 8,
+            "width": 362,
+            "height": 695
+          },
+          "sourceScale": 0.34,
+          "destination": {
+            "x": 25,
+            "y": 56
+          }
+        },
+        {
+          "source": {
+            "left": 1169,
+            "top": 10,
+            "width": 377,
+            "height": 693
+          },
+          "sourceScale": 0.34,
+          "destination": {
+            "x": 0,
+            "y": 56
+          }
+        },
+        {
+          "source": {
+            "left": 1725,
+            "top": 6,
+            "width": 370,
+            "height": 698
+          },
+          "sourceScale": 0.34,
+          "destination": {
+            "x": 22,
+            "y": 55
+          }
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "oak-desk",
+      "file": "oak-desk.webp",
+      "sourceCrop": {
+        "left": 69,
+        "top": 141,
+        "width": 434,
+        "height": 359
+      },
+      "status": "authoring-cutout-scale-and-anchor-review-required",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "collider": "author explicitly in map",
+      "seat": null
+    },
+    {
+      "id": "cream-chair",
+      "file": "cream-chair.webp",
+      "sourceCrop": {
+        "left": 663,
+        "top": 87,
+        "width": 254,
+        "height": 402
+      },
+      "status": "authoring-cutout-scale-and-anchor-review-required",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "collider": "author explicitly in map",
+      "seat": {
+        "facing": "SE",
+        "anchor": {
+          "x": 256,
+          "y": 270
+        },
+        "status": "measure-against-character-before-use"
+      }
+    },
+    {
+      "id": "glass-partition",
+      "file": "glass-partition.webp",
+      "sourceCrop": {
+        "left": 1094,
+        "top": 7,
+        "width": 380,
+        "height": 495
+      },
+      "status": "authoring-cutout-scale-and-anchor-review-required",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "collider": "author explicitly in map",
+      "seat": null
+    },
+    {
+      "id": "broadleaf-plant",
+      "file": "broadleaf-plant.webp",
+      "sourceCrop": {
+        "left": 69,
+        "top": 532,
+        "width": 395,
+        "height": 423
+      },
+      "status": "authoring-cutout-scale-and-anchor-review-required",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "collider": "author explicitly in map",
+      "seat": null
+    },
+    {
+      "id": "cream-sofa",
+      "file": "cream-sofa.webp",
+      "sourceCrop": {
+        "left": 554,
+        "top": 578,
+        "width": 470,
+        "height": 388
+      },
+      "status": "authoring-cutout-scale-and-anchor-review-required",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "collider": "author explicitly in map",
+      "seat": null
+    },
+    {
+      "id": "whiteboard",
+      "file": "whiteboard.webp",
+      "sourceCrop": {
+        "left": 1024,
+        "top": 545,
+        "width": 462,
+        "height": 420
+      },
+      "status": "authoring-cutout-scale-and-anchor-review-required",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "collider": "author explicitly in map",
+      "seat": null
+    }
+  ]
+};const BASE=location.protocol==='file:'?'assets/':'/assets/generated/community-v3/';
+const canvas=document.querySelector('#preview'),ctx=canvas.getContext('2d');let selected=KIT.actions.find(action=>action.id==='seated-work'),image=new Image(),playing=true,frame=0,elapsed=0,previous=performance.now();
+const actions=KIT.actions.filter(action=>action.id!=='walk-blocking');
+const title=id=>id.replaceAll('-',' ').replace(/^./,c=>c.toUpperCase());
+for(const action of actions){const button=document.createElement('button');button.textContent=title(action.id);button.dataset.action=action.id;button.onclick=()=>select(action);document.querySelector('#actions').append(button)}
+function select(action){selected=action;frame=0;elapsed=0;image=new Image();image.src=BASE+action.file;document.querySelector('#actionName').textContent=title(action.id);document.querySelector('#speed').value=action.fps;document.querySelector('#fps').textContent=action.fps+' fps';document.querySelector('#sheet').src=image.src;document.querySelector('#downloadStrip').href=image.src;document.querySelector('#downloadMeta').href=BASE+'manifest.json';document.querySelector('#status').textContent=(action.loop?'Loop · ':'One-shot transition · ')+(action.id==='walk'?'Walk blocking: alternating support legs still need correction.':'Draft keyframes · review silhouette, contact and timing.');for(const button of document.querySelectorAll('[data-action]'))button.setAttribute('aria-pressed',String(button.dataset.action===action.id));}
+document.querySelector('#play').onclick=()=>{playing=!playing;document.querySelector('#play').textContent=playing?'Pause':'Play'};document.querySelector('#step').onclick=()=>{playing=false;document.querySelector('#play').textContent='Play';frame=(frame+1)%4};document.querySelector('#dark').onchange=event=>document.querySelector('#stage').classList.toggle('dark',event.target.checked);document.querySelector('#speed').oninput=event=>document.querySelector('#fps').textContent=event.target.value+' fps';
+function draw(now){const delta=Math.min(.1,(now-previous)/1000);previous=now;if(playing){elapsed+=delta;const fps=Number(document.querySelector('#speed').value);if(elapsed>=1/fps){elapsed-=1/fps;if(frame<3)frame++;else if(selected.loop)frame=0;else if(document.querySelector('#chain').checked&&selected.next)select(actions.find(action=>action.id===selected.next));}}
+ctx.clearRect(0,0,400,600);if(image.complete&&image.naturalWidth)ctx.drawImage(image,frame*200,0,200,300,0,0,400,600);if(document.querySelector('#guides').checked){ctx.strokeStyle='#648872';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(20,584);ctx.lineTo(380,584);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#44664e';ctx.font='16px system-ui';ctx.fillText('feet baseline',18,575);if(['sit-down','seated-work','stand-up'].includes(selected.id)){ctx.strokeStyle='#6775ba';ctx.beginPath();ctx.moveTo(125,420);ctx.lineTo(175,420);ctx.moveTo(150,395);ctx.lineTo(150,445);ctx.stroke();ctx.fillStyle='#535ea3';ctx.fillText('seat guide',15,410);}}document.querySelector('#frame').textContent=`Frame ${frame+1} / 4`;requestAnimationFrame(draw)}
+for(const img of document.querySelectorAll('[data-asset]'))img.src=BASE+img.dataset.asset;for(const link of document.querySelectorAll('[data-link]'))link.href=BASE+link.dataset.link;
+for(const prop of KIT.props){const card=document.createElement('article');card.className='prop';const img=document.createElement('img');img.src=BASE+prop.file;img.alt=title(prop.id);const name=document.createElement('b');name.textContent=title(prop.id);const line=document.createElement('p');line.className='small';line.textContent=`Proposed footprint ${prop.footprint.w} × ${prop.footprint.h} tiles · authoring cutout`;const link=document.createElement('a');link.href=img.src;link.download=prop.file;link.textContent='Download cutout';card.append(img,name,line,link);document.querySelector('#props').append(card)}select(selected);requestAnimationFrame(draw);
+</script></body></html>

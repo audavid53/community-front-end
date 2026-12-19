@@ -1,0 +1,16 @@
+# Credits
+
+3D art in `public/assets/kenney/` is by [Kenney](https://www.kenney.nl), released under
+Creative Commons Zero (CC0 1.0) — free for personal, educational and commercial use.
+Licence files sit next to each pack.
+
+- Furniture Kit — https://kenney.nl/assets/furniture-kit
+- Nature Kit — https://kenney.nl/assets/nature-kit
+- Mini Characters — https://kenney.nl/assets/mini-characters
+
+The production layout and interaction patterns are inspired by SoWork; no SoWork code, art or
+branding is used by the game. Local research under `art-work/sowork-reference/` and
+the handoff's `reference-only/` directory contains extracted SoWork animation art
+and metadata for study, separately from the production assets. Those references
+are not covered by Kenney's CC0 licence. Company names (Paystack, Flutterwave, Moniepoint, Andela) appear as
+text only, with no logos.
