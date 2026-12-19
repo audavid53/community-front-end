@@ -33,9 +33,9 @@ export const CITY: Scene = {
   props: [
     { kind: 'building', x: 15, y: 3, w: 12, d: 8, h: 118, building: { scene: 'university', name: 'Compass University', sign: 'COMPASS UNIVERSITY', wall: '#f3ead8', roof: '#6225e6', trim: '#3d1499', door: 'left', doorAt: 0.5, floors: 3, accent: '#f2c94c' } },
     { kind: 'building', x: 31, y: 4, w: 7, d: 7, h: 104, building: { scene: 'bank', name: 'Oakline Bank', sign: 'OAKLINE BANK', wall: '#e3eef6', roof: '#14532d', trim: '#0f3d22', door: 'left', doorAt: 0.5, floors: 3 } },
-    { kind: 'building', x: 2, y: 17, w: 8, d: 9, h: 84, building: { scene: 'school', name: 'Lagoonview College', sign: 'LAGOONVIEW COLLEGE', wall: '#fff0cf', roof: '#c2410c', trim: '#7c2d12', door: 'right', doorAt: 0.5, floors: 2 } },
+    { kind: 'building', x: 6, y: 15.5, w: 4, d: 11.5, h: 84, building: { scene: 'school', name: 'Lagoonview College', sign: 'LAGOONVIEW COLLEGE', wall: '#fff0cf', roof: '#c2410c', trim: '#7c2d12', door: 'right', doorAt: 0.52, floors: 2 } },
     { kind: 'building', x: 2, y: 29, w: 8, d: 7, h: 62, building: { scene: 'cafe', name: 'Brew & Buka Cafe', sign: 'BREW & BUKA', wall: '#fdf0e1', roof: '#7c3f1d', trim: '#4a2410', door: 'right', doorAt: 0.5, floors: 1, accent: '#e0542f' } },
-    { kind: 'building', x: 31, y: 18, w: 7, d: 7, h: 92, building: { scene: 'tech', name: 'Bytehive Labs', sign: 'BYTEHIVE LABS', wall: '#eef0ff', roof: '#1e293b', trim: '#0f172a', door: 'right', doorAt: 0.5, floors: 3, accent: '#f2c94c' } },
+    { kind: 'building', x: 33, y: 18, w: 5, d: 8, h: 92, building: { scene: 'tech', name: 'Bytehive Labs', sign: 'BYTEHIVE LABS', wall: '#eef0ff', roof: '#1e293b', trim: '#0f172a', door: 'right', doorAt: 0.44, floors: 3, accent: '#f2c94c' } },
     { kind: 'building', x: 29, y: 28, w: 9, d: 8, h: 80, building: { scene: 'mall', name: 'Eko Shopping Plaza', sign: 'EKO SHOPPING PLAZA', wall: '#fff7ed', roof: '#f29200', trim: '#9a5b00', door: 'left', doorAt: 0.5, floors: 2, accent: '#e0542f' } },
     { kind: 'fountain', x: 21, y: 22, w: 2, d: 2 },
     { kind: 'board', x: 18, y: 19, w: 1, d: 0.4, color: '#6225e6', label: 'NEWS' },

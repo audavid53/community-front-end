@@ -1,7 +1,7 @@
 import type { Scene, Prop, Pad, FloorZone, BuildingStyle } from '../scenes/types';
 import { sx, sy, type Foot } from './iso';
 import { box, floorQuad, quadPath, poly, shade, cone, text, ellipseShadow, leftFaceRect, rightFaceRect, OUT } from './draw';
-import { art } from '../engine/assets';
+import { art, fitted } from '../engine/assets';
 
 const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -97,8 +97,11 @@ export function drawWalls(ctx: CanvasRenderingContext2D, scene: Scene) {
 }
 
 export function drawInteriorArt(ctx: CanvasRenderingContext2D, scene: Scene): boolean {
+  if (!scene.interior) return false;
+  const f = fitted('interior.' + scene.id);
+  if (f) { ctx.drawImage(f.img, sx(0, 0) - f.ax / 2, sy(0, 0) - f.ay / 2, f.img.naturalWidth / 2, f.img.naturalHeight / 2); return true; }
   const image = art('interior.' + scene.id);
-  if (!image || !scene.interior) return false;
+  if (!image) return false;
   const width = (scene.w + scene.h) * 32;
   const height = (scene.w + scene.h) * 16 + scene.interior.height;
   ctx.drawImage(image, sx(0, scene.h), sy(scene.w, scene.h) - height, width, height);
@@ -190,6 +193,8 @@ function drawBuilding(ctx: CanvasRenderingContext2D, p: Prop, b: BuildingStyle) 
   const { x, y } = p, w = p.w!, d = p.d!, H = p.h!;
   const img = art('building.' + b.scene);
   ellipseShadow(ctx, x + w / 2 + 0.6, y + d / 2 + 0.6, (w + d) * 18, 0.12);
+  const fit = fitted('building.' + b.scene);
+  if (fit) { const fx = sx(x + w, y + d), fy = sy(x + w, y + d); ctx.drawImage(fit.img, fx - fit.ax / 2, fy - fit.ay / 2, fit.img.naturalWidth / 2, fit.img.naturalHeight / 2); return; }
   if (img) {
     const left = sx(x, y + d), right = sx(x + w, y);
     const height = sy(w, d) / 2 + H;
