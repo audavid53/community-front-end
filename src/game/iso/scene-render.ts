@@ -96,11 +96,29 @@ export function drawWalls(ctx: CanvasRenderingContext2D, scene: Scene) {
   rightFaceRect(ctx, 0, 0, scene.h, 0, 5, shade(I.wall, -40));
 }
 
+export function drawInteriorArt(ctx: CanvasRenderingContext2D, scene: Scene): boolean {
+  const image = art('interior.' + scene.id);
+  if (!image || !scene.interior) return false;
+  const width = (scene.w + scene.h) * 32;
+  const height = (scene.w + scene.h) * 16 + scene.interior.height;
+  ctx.drawImage(image, sx(0, scene.h), sy(scene.w, scene.h) - height, width, height);
+  return true;
+}
+
 /* ------------------------------ props ------------------------------ */
 export function drawProp(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
-  const img = art('prop.' + p.kind);
+  const img = art(p.artKey ?? 'prop.' + p.kind);
   const f = footOf(p);
-  if (img && p.kind !== 'building') { const w = img.width / 2, h = img.height / 2; const cx = sx(f.x + f.w / 2, f.y + f.d / 2), cy = sy(f.x + f.w, f.y + f.d); ctx.drawImage(img, cx - w / 2, cy - h, w, h); return; }
+  if (img && p.kind !== 'building') {
+    const size = (f.w + f.d) * 32 * (p.kind === 'palm' ? 1.65 : 1);
+    const ratio = img.naturalHeight / img.naturalWidth;
+    const w = p.kind === 'counter' ? Math.min(size, 82 / ratio) : size;
+    const h = ratio * w;
+    const cx = sx(f.x + f.w / 2, f.y + f.d / 2);
+    const cy = sy(f.x + f.w, f.y + f.d);
+    ctx.drawImage(img, cx - w / 2, cy - h, w, h);
+    return;
+  }
   const cx = sx(f.x + f.w / 2, f.y + f.d / 2), cy = sy(f.x + f.w / 2, f.y + f.d / 2);
   switch (p.kind) {
     case 'building': drawBuilding(ctx, p, p.building!); break;
@@ -172,7 +190,12 @@ function drawBuilding(ctx: CanvasRenderingContext2D, p: Prop, b: BuildingStyle) 
   const { x, y } = p, w = p.w!, d = p.d!, H = p.h!;
   const img = art('building.' + b.scene);
   ellipseShadow(ctx, x + w / 2 + 0.6, y + d / 2 + 0.6, (w + d) * 18, 0.12);
-  if (img) { const left = sx(x, y + d), right = sx(x + w, y); const scale = (right - left) / img.width; const h = img.height * scale; ctx.drawImage(img, left, sy(x + w, y + d) - h, right - left, h); return; }
+  if (img) {
+    const left = sx(x, y + d), right = sx(x + w, y);
+    const height = sy(w, d) / 2 + H;
+    ctx.drawImage(img, left, sy(x + w, y + d) - height, right - left, height);
+    return;
+  }
   box(ctx, x, y, w, d, H, b.wall, { top: b.roof, left: b.wall, right: shade(b.wall, -26) });
   // roof parapet and rooftop details
   floorQuad(ctx, x + 0.3, y + 0.3, w - 0.6, d - 0.6, shade(b.roof, 16), undefined, H);

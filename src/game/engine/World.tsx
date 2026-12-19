@@ -5,7 +5,7 @@ import { useShift } from '../shift';
 import { SCENES, type Scene, type Pad, type SceneId } from '../scenes';
 import { CITY } from '../scenes/city';
 import { sx, sy, toWorld, dirFrom, depthCompare, type Foot, type IsoDir } from '../iso/iso';
-import { drawSlab, drawFloor, drawWalls, drawProp, drawPad, drawZoneLabels, footOf, tileRange } from '../iso/scene-render';
+import { drawSlab, drawFloor, drawWalls, drawInteriorArt, drawProp, drawPad, drawZoneLabels, footOf, tileRange } from '../iso/scene-render';
 import { drawPerson, type CarryKind } from '../iso/person';
 import { text } from '../iso/draw';
 import { npcDef, isTalkable } from '../data/npcs';
@@ -348,7 +348,7 @@ export default function World() {
       ctx.fillStyle = bg; ctx.fillRect(0, 0, vw, vh);
       ctx.save(); ctx.translate(vw / 2, vh / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y);
       const range = tileRange(scene, cam.x - halfW, cam.y - halfH, halfW * 2, halfH * 2 + 200);
-      drawSlab(ctx, scene); drawFloor(ctx, scene, range, now); drawWalls(ctx, scene);
+      drawSlab(ctx, scene); if (!drawInteriorArt(ctx, scene)) { drawFloor(ctx, scene, range, now); drawWalls(ctx, scene); }
       if (z > 0.75) drawZoneLabels(ctx, scene, z);
 
       // pads

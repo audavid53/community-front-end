@@ -9,7 +9,7 @@ export const NPCS: NpcDef[] = [
   { id: 'tobi', name: 'Tobi', role: 'Final-year student · your guide', x: 1080, y: 830, radius: 30, look: { skin: 3, hair: 0, hairColor: 0, outfit: 'tee_green', body: 'a' },
     lines: ['Welcome to the Career Arena! I\'m Tobi, final year at Compass University.', 'Rule one here: watch your energy bar. Work that fits you costs less. Work that doesn\'t will drain you fast.', 'First goal? Get a phone. Without one you can only talk to people standing next to you. Check the price at Eko Shopping Plaza, east side.'],
     reply: 'Abeg, check the job board by the fountain if you need coins.', tip: 'Lagoonview College (west) is hiring a Security Officer and a Junior Teacher.' },
-  { id: 'daniel', name: 'Daniel', role: 'Job seeker', x: 860, y: 900, radius: 90, look: { skin: 4, hair: 3, hairColor: 0, outfit: 'hoodie', body: 'a' },
+  { id: 'daniel', name: 'Emeka', role: 'Job seeker', x: 860, y: 900, radius: 90, look: { skin: 4, hair: 3, hairColor: 0, outfit: 'hoodie', body: 'a' },
     lines: ['I took the highest-paying shift I could find. Two days in and I\'m tired all the time.', 'Maybe money isn\'t the only thing to look at...'], reply: 'Have you tried the bank\'s reception? They let you look around.' },
   { id: 'zainab', name: 'Zainab', role: 'Student · Cafe regular', x: 300, y: 1000, radius: 40, look: { skin: 2, hair: 7, hairColor: 0, outfit: 'kaftan', body: 'b' },
     lines: ['I come here between lectures. Sitting with people recharges me more than sleeping!', 'Buy someone a coffee sometime. You both feel better.'], reply: 'The zobo here is the best in town, honestly.' },
@@ -31,6 +31,8 @@ export const NPCS: NpcDef[] = [
 
 /** People who work inside buildings. */
 export const EXTRA_NPCS: NpcDef[] = [
+  { id: 'amara', name: 'Amara', role: 'Student · Cafe regular', look: { skin: 3, hair: 2, hairColor: 0, outfit: 'tee_purple', body: 'b' },
+    lines: ['I bring my notes here when I need a fresh start. What have you been learning lately?'], reply: 'See you around the cafe.' },
   { id: 'receptionist', name: 'Mrs Okafor', role: 'Reception, Lagoonview College', look: { skin: 3, hair: 6, hairColor: 0, outfit: 'teacher', body: 'b' },
     lines: ['Welcome to Lagoonview! We\'re hiring.', 'Step on a yellow "Apply" pad to take a job. Once you\'re hired, the yellow work pads around the school start your shift.', 'When you\'re done, collect your pay from the green tray and clock out on the purple pad.'], reply: 'Mind the gate, it squeaks.' },
   { id: 'shopkeeper', name: 'Uche', role: 'Phone shop', look: { skin: 4, hair: 0, hairColor: 0, outfit: 'tee_green', body: 'a' },

@@ -55,8 +55,8 @@ export const CITY: Scene = {
     { kind: 'busstop', x: 42.2, y: 24.5, w: 1, d: 2, solid: false },
     { kind: 'umbrella', x: 11.2, y: 30 }, { kind: 'umbrella', x: 11.2, y: 35 },
     { kind: 'bin', x: 19.2, y: 27.6 }, { kind: 'bin', x: 39.4, y: 15.6 },
-    { kind: 'car', x: 37.6, y: 12.6, w: 1.8, d: 0.9, color: '#e04f5f' },
-    { kind: 'car', x: 9.6, y: 27.2, w: 0.9, d: 1.8, color: '#3b82f6' },
+    { kind: 'car', artKey: 'prop.danfo', x: 37.6, y: 12.6, w: 1.8, d: 0.9, color: '#e04f5f' },
+    { kind: 'car', artKey: 'prop.keke', x: 9.6, y: 27.2, w: 0.9, d: 1.8, color: '#3b82f6' },
     ...trees,
   ],
   pads: [

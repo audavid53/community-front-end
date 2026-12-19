@@ -13,6 +13,7 @@ export type PropKind =
 export interface BuildingStyle { scene: SceneId; name: string; sign: string; wall: string; roof: string; trim: string; door: 'left' | 'right'; doorAt: number; floors?: number; accent?: string }
 
 export interface Prop {
+  artKey?: string;
   kind: PropKind; x: number; y: number; w?: number; d?: number; h?: number;
   color?: string; color2?: string; label?: string; solid?: boolean; dir?: 'x' | 'y';
   building?: BuildingStyle;

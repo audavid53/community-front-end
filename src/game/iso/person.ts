@@ -11,7 +11,6 @@ import { art } from '../engine/assets';
  */
 export type CarryKind = 'paper' | 'box' | 'book' | 'plate' | 'cash';
 const CARRY: Record<CarryKind, [string, string]> = { paper: ['#ffffff', '#d9d9e3'], box: ['#c99a5b', '#9c7038'], book: ['#3b6fd8', '#2a50a0'], plate: ['#ffffff', '#f2a541'], cash: ['#3cbf6e', '#23864a'] };
-const ROWS: Record<IsoDir, number> = { se: 0, sw: 1, ne: 2, nw: 3 };
 
 function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
@@ -19,9 +18,16 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 
 export function drawPerson(ctx: CanvasRenderingContext2D, look: Look, px: number, py: number, dir: IsoDir, phase: number, moving: boolean, opts: { artKey?: string; carry?: { kind: CarryKind; n: number }; scale?: number; sitting?: boolean } = {}) {
   const sheet = opts.artKey ? art('char.' + opts.artKey) : undefined;
-  if (sheet) {
-    const fw = sheet.width / 4, fh = sheet.height / 4; const f = moving ? Math.floor(phase / (Math.PI / 2)) % 4 : 0;
-    const w = fw / 2, h = fh / 2; ctx.drawImage(sheet, f * fw, ROWS[dir] * fh, fw, fh, px - w / 2, py - h, w, h); return;
+  if (sheet?.naturalWidth === 1200 && sheet.naturalHeight === 1500 && !opts.sitting && !opts.carry?.n) {
+    const row = dir === 'se' || dir === 'sw' ? 1 : 3;
+    const frame = moving ? 2 + Math.floor(phase / (Math.PI / 2)) % 4 : Math.floor(performance.now() / 650) % 2;
+    const scale = 0.2 * (opts.scale ?? 1);
+    ctx.save();
+    ctx.translate(px, py);
+    if (dir === 'sw' || dir === 'nw') ctx.scale(-1, 1);
+    ctx.drawImage(sheet, frame * 200, row * 300, 200, 300, -100 * scale, -292 * scale, 200 * scale, 300 * scale);
+    ctx.restore();
+    return;
   }
   const s = opts.scale ?? 1;
   ctx.save(); ctx.translate(px, py); ctx.scale(s, s);
@@ -99,8 +105,14 @@ export function drawPerson(ctx: CanvasRenderingContext2D, look: Look, px: number
     const [c1, c2] = CARRY[opts.carry.kind];
     const n = Math.min(opts.carry.n, 10);
     const bx = back ? -4 : 6, by = ty + 8;
+    const item = art('item.' + opts.carry.kind);
     for (let i = 0; i < n; i++) {
       const yy = by - i * 4.2;
+      if (item) {
+        const h = 14 * item.naturalHeight / item.naturalWidth;
+        ctx.drawImage(item, bx - 7, yy - h, 14, h);
+        continue;
+      }
       ctx.fillStyle = c2; ctx.fillRect(bx - 6, yy - 3, 12, 4);
       ctx.fillStyle = c1; ctx.fillRect(bx - 6, yy - 4.5, 12, 2.2);
       ctx.strokeStyle = 'rgba(40,28,60,0.35)'; ctx.lineWidth = 0.6; ctx.strokeRect(bx - 6, yy - 4.5, 12, 5.5);
