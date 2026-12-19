@@ -1,144 +1,173 @@
-# Career Arena: 2D asset brief (for the GPT image agent)
+# Career Arena: asset plan for the GPT image agent (v3)
 
-This brief tells an image-generation agent exactly what to draw so the art drops straight into the game.
-The game already runs with built-in art drawn in code, so assets can arrive in any order. Each file you deliver replaces one placeholder as soon as its key is added to `public/assets/arena/manifest.json`.
+This is the working brief for generating the Arena's art with ChatGPT Images (GPT Image). It builds on the art already in the repo on the `handoff/vercel-v4-source` branch (`reference/vercel-v4/`) so that new and old assets match.
 
-## 1. The look in one paragraph
+The game runs today with art drawn in code. Every asset you deliver replaces one placeholder once its key is in `public/assets/arena/manifest.json`, so assets can arrive in any order.
 
-A bright, tidy **isometric diorama** of a Lagos-like Nigerian city, in the style of modern casual "idle tycoon" mobile games. Everything is seen from a fixed **isometric camera (2:1 tiles, about 30° down, rotated 45°)**, so we always see the top and two sides of every object. Shapes are **clean and chunky, low-detail, with soft flat shading**: a light top, a mid left face and a darker right face, with light from the top-left. There are **no chibi characters**: people have **natural proportions** (head about 1/6 of height), small in the world, like little figurines. The palette is cheerful and saturated but not neon. Each building interior is a **cut-away room** with two back walls visible and the front walls removed, like a dollhouse, with coloured activity areas on the floor.
+---
 
-Reference words for prompts: *"isometric diorama, casual mobile tycoon game, clean low-poly look rendered as 2D, soft flat shading, natural-proportion small characters, Nigerian city, bright daylight"*.
-Don't name or copy any existing game, studio or brand. All company names are fictional (see below).
+## 0. What already exists, and what we keep
 
-## 2. Palette
-
-| Role | Hex |
-|---|---|
-| Brand purple (Compass University, doors, UI) | `#6225e6` (dark `#3d1499`, light `#efe8ff`) |
-| Cream walls / plaza paving | `#fff8ec`, `#f1e4c6` |
-| Grass | `#9ad372`, `#93cd6b` |
-| Leaves | `#4fb357`, `#3f9b45` |
-| Path | `#eadcbd` |
-| Work pads (yellow) | `#facc15` with `#b45309` edge |
-| Cash (green) | `#4ade80`, `#1f9d63` |
-| Orange (mall, food) | `#f29200` |
-| Road | `#4b4f58`, lane yellow `#f3d36b` |
-| Outline (very soft, optional) | `#281c3c` at 35% |
-
-## 3. Projection and delivery rules (important)
-
-- **Isometric 2:1.** One floor tile is a diamond **64 px wide × 32 px tall** at in-game size. A footprint of W × D tiles has a diamond **(W + D) × 32 px wide**.
-- Visible faces: the **left face** is the object's front along the X axis (faces down-left on screen); the **right face** is its side along the Y axis (faces down-right). Back faces are never seen.
-- **Transparent PNG**, sRGB, no baked ground shadow (the game draws one).
-- Deliver at **2× in-game size** (the game halves images for crisp phones). Sizes below are delivery sizes.
-- **Anchor = the front-bottom corner** of the footprint (the lowest point of the diamond), horizontally centred on the footprint. Draw nothing below that point.
-- Keep each file under 400 KB. Put files in `public/assets/arena/<folder>/` and add the key to `manifest.json`:
-
-```json
-{ "version": 1, "assets": {
-  "building.cafe": "buildings/cafe.png",
-  "prop.palm": "props/palm.png",
-  "char.tobi": "characters/tobi.png"
-} }
-```
-
-## 4. Characters (decided art direction)
-
-**Proportions:** natural, about 6 heads tall, slim and friendly, like small figurines. Simple faces (two dot eyes, tiny mouth), no exaggerated features. Hands are simple. Shoes are dark.
-**Bodies:** two neutral silhouettes: **A (straight)** and **B (curved)**. Ages 16–24 except named older NPCs.
-**Skin tones** (must match, used by the character creator): `#f1c9a5`, `#d9a47a`, `#b97a4f`, `#965c38`, `#6f4126`, `#4a2a18`. Most of the cast should be middle to deep.
-**Hairstyles:** low cut, afro, box braids, cornrows, locs, puff bun, gele/head wrap, hijab.
-**Clothes:** tee and jeans, hoodie, kaftan, ankara shirt, work blazer, agbada, security uniform (navy, gold badge, cap), teacher's smart wear, "designer drip" (black and gold, deliberately flashy).
-
-### 4a. Sprite sheet format
-
-- One PNG per character: **256 × 448 px** = 4 columns × 4 rows of **64 × 112 px** frames. The character is about 100 px tall in the frame (50 px in game).
-- Rows, top to bottom: facing **down-right, down-left, up-right, up-left** (the four isometric walking directions).
-- Columns: 4-frame walk cycle. Column 1 doubles as the standing pose.
-- Feet on the bottom edge, centred. Optional extra sheet `char.<id>.sit` (same layout, 1 row) for seated NPCs.
-
-| Key | Who | Look |
+| Existing asset (handoff branch) | What it is | Keep? |
 |---|---|---|
-| `char.tobi` | Tobi, final-year student, your guide | Medium-brown skin, low cut, green tee, jeans, backpack |
-| `char.daniel` | Daniel, tired job seeker | Brown skin, cornrows, grey hoodie, slightly slumped |
-| `char.zainab` | Zainab, student | Light-brown skin, teal hijab, yellow kaftan |
-| `char.ada` | Ada, teacher | Medium skin, puff bun, cream blouse, brown skirt, purple lanyard |
-| `char.kolade` | Kolade, head of security | Deep skin, navy uniform with cap and gold badge |
-| `char.chioma` | Chioma, shopper | Light skin, box braids, red ankara top, shopping bag |
-| `char.femi` | Femi, bank staff | Brown skin, locs, navy blazer |
-| `char.bello` | Mrs Bello, admissions officer | Light-brown skin, purple gele, lilac dress |
-| `char.babafemi` | Baba Femi, retired engineer | Deep skin, grey hair and beard, yellow kaftan, walking stick |
-| `char.tunde` | Tunde, developer | Medium skin, afro, grey hoodie |
-| `char.receptionist` | Mrs Okafor, school reception | Medium skin, purple gele, smart wear |
-| `char.shopkeeper` | Uche, phone shop | Brown skin, low cut, green tee |
-| `char.nkechi` | Mama Nkechi, supermarket manager | Deep skin, head wrap, ankara |
-| `char.cook` | Iya Basira, food court | Deep skin, head wrap, kaftan, apron |
-| `char.barista` | Musa, barista | Light-brown skin, low cut, hoodie, apron |
-| `char.player` | Only if you want one fixed player look; normally the player is built from layers (4b) | |
+| `public/assets/generated/characters/{tobi,amara,amara-v2,chioma,emeka}.webp + .json` | 6 × 5 atlases, 200 × 300 cells, feet at (100, 292), 5 directions (S, SE, E, NE, N) with W-side mirrored, idle 2 frames + walk 4 frames | **Yes. This is the character format going forward.** Tobi, Amara, Chioma and Emeka are reused as NPCs. |
+| `public/assets/generated/maps/sprites/*.webp` (96 props) | Soft 3D-rendered isometric furniture and nature (desks, chairs, sofas, shelves, kitchen, plants, palms, boards, booths, fountain) with anchors in `maps/arena.json` | **Yes**, for interiors and the plaza. They set the material look. |
+| `handoff/community-v3/assets/hub-concept.webp` | Cut-away office render (oak, glass, cream terrazzo, plants) | **Yes, as the interior style reference.** |
+| `handoff/community-v3/assets/*.webp` action strips (Amara: idle, walk, sit, work, wave, phone, carry…) | SE-only keyframe drafts, 4 frames, 200 × 300 | Reference only. Walk repeats poses; redo with the method below. |
+| `maps/arena/*`, `maps/training/*` baked floors | Old campus layout (wood rooms around a plaza) | No. The new world layout is different; floors are drawn in code. |
+| `scripts/art/postprocess.ts`, `slice.ts`, `characters.ts` | Chroma-key, split strips, align feet, pack the atlas, write JSON | **Yes.** We port these as `npm run art:pack` so raw ChatGPT images become game atlases. |
 
-### 4b. Player paper-doll layers (phase 2)
+**Style decision:** the new art matches the existing assets: *soft 3D-rendered isometric look, natural proportions (head about 1/7 of height), warm daylight, rich but clean materials*. It is not chibi, not flat vector, not pixel art. The open world adds the brighter, tidier "diorama" feel of the reference video: clear walkable floors, readable activity areas, chunky silhouettes that read at small size.
 
-Same 256 × 448 grid so layers stack: `doll.body.a.png` and `doll.body.b.png` in **mid-grey `#9a9a9a`** (the game tints them to the chosen skin), `doll.face.png`, `doll.hair.<style>.png` in **light grey** for tinting (gele and hijab in full colour), and `doll.outfit.<id>.png` for each outfit id: `tee_purple, tee_green, hoodie, kaftan, ankara, blazer, agbada, designer, security, teacher`. Until a developer wires layered drawing in, the game draws the player in code.
+---
 
-### 4c. Carried items and cash
+## 1. Fixed rules for every image
 
-Small stackable items drawn as isometric blocks, **40 × 32 px** each: `item.paper` (stack of white sheets), `item.box` (cardboard box), `item.book` (blue folder), `item.plate` (plate of food), `item.cash` (green banknote bundle). Not wired yet; the game draws them in code.
+1. **Camera:** isometric, orthographic, looking down about 30 to 35°, rotated 45°. One floor tile is a 2:1 diamond (in game 64 × 32 px). Light from the top-left, soft shadows, no harsh rim light.
+2. **Background:** one flat **pure magenta `#FF00FF`** everywhere, no gradient, no floor, no ground shadow. Never use magenta or pink on the subject. (Transparent output from the image model is not reliable enough for sprites; the pack script keys out magenta.)
+3. **No text** unless the brief gives exact sign text. No real brands or logos. Company names are fictional.
+4. **One subject per image** except the character strips described below.
+5. **Same reference image attached every time** for a given character or building (see the workflow). Never regenerate a character from text alone after its reference is approved.
+6. Save raw outputs as PNG at the largest size the tool gives. Do not crop or resize by hand; the script does it.
 
-## 5. Buildings (city exteriors)
+**Style line to start every prompt:**
+> High-quality 3D-rendered asset for a cosy isometric life-sim game set in Lagos, Nigeria. Stylised but grounded, natural proportions, NOT chibi, NOT flat vector, NOT pixel art, NOT a photo. Orthographic isometric camera looking down about 30 degrees, light from the top-left, soft global illumination, clean readable shapes. Background: solid flat pure magenta (#FF00FF), no floor, no shadow, no text, no frame.
 
-The image is scaled to the footprint's diamond width and sits on its front-bottom corner. Keep the size ratio below. **Door position matters**: players walk into it.
+---
 
-| Key | Sign text | Footprint (W × D tiles) | Delivery size | Door | Style notes |
-|---|---|---|---|---|---|
-| `building.university` | COMPASS UNIVERSITY | 12 × 8 | 1280 × 1000 | middle of the left face | 3 storeys, cream walls, purple roof, gold diamond crest, columns, banners |
-| `building.bank` | OAKLINE BANK | 7 × 7 | 896 × 820 | middle of the left face | 3 storeys, pale blue-white cladding, dark green roof band, ATM |
-| `building.school` | LAGOONVIEW COLLEGE | 8 × 9 | 1088 × 760 | middle of the right face | 2 storeys, cream walls, terracotta roof, louvre windows, flag |
-| `building.cafe` | BREW & BUKA | 8 × 7 | 960 × 620 | middle of the right face | 1 storey, brown roof, red-white striped awning, outdoor tables |
-| `building.tech` | BYTEHIVE LABS | 7 × 7 | 896 × 780 | middle of the right face | 3 storeys, white and slate, big windows, hexagon logo |
-| `building.mall` | EKO SHOPPING PLAZA | 9 × 8 | 1088 × 760 | middle of the left face | 2 storeys, orange roof, shop fronts, awnings |
+## 2. Characters
 
-Rooftops should show the Nigerian details players recognise: a black water tank, an AC unit, maybe a satellite dish.
+### 2a. Format (same as the existing atlases)
 
-## 6. Interior floor art (optional, phase 2)
+- Atlas: **6 columns × 5 rows of 200 × 300 px cells** (1200 × 1500). Feet centred at **(100, 292)**. Figure about 250 px tall.
+- Rows: **S, SE, E, NE, N**. The game mirrors SE→SW, E→W, NE→NW. Asymmetric details (bag strap, phone hand, side parting) must be noted in the JSON so a reviewer checks the mirror.
+- Columns: **idle 0–1, walk 2–5** (walk = contact, passing, contact, passing with opposite legs).
+- Extra actions (phase 2) are separate strips in the same cell size, SE and NE only: `carry` (walking with a stack held at chest), `work` (standing interact at a counter), `sit` (seated idle), `celebrate`, `phone`.
+- Output: `public/assets/arena/characters/<id>.webp` + `<id>.json` (the script writes the JSON).
 
-Interiors are built from props on a coloured floor. If you want a richer look, deliver one **floor + back walls** image per interior (`interior.school`, `interior.mall`, `interior.cafe`, `interior.university`, `interior.bank`, `interior.tech`) matching these sizes: school 18 × 14 tiles, mall 18 × 14, cafe 14 × 12, university 20 × 14, bank and tech 16 × 12. Floors only, no furniture and no people. Not wired yet.
+### 2b. Workflow per character (the part that keeps them consistent)
 
-## 7. Props (anchor: front-bottom corner of the footprint)
+1. **Write the spec** (one paragraph: age, skin, hair, build, outfit, one accessory). Use the cast table below.
+2. **Reference sheet:** one wide image (21:9 or 3:2), the same person five times in a row, standing relaxed, same size, left to right S, SE, E, NE, N. *Uzezi approves this before anything else.*
+3. **Direction strips:** for each of S, SE, E, NE, N make one image with the approved reference **attached**: "the same character from the attached sheet, six poses in one row, evenly spaced with gaps, all facing [direction]: 1–2 relaxed idle (slight breathing change), 3 right foot forward contact, 4 passing pose (legs together, body slightly higher), 5 left foot forward contact, 6 passing pose."
+4. Put the raw images in `art-src/characters/<id>/` as `ref.png`, `S.png`, `SE.png`, `E.png`, `NE.png`, `N.png`, then run `npm run art:pack -- <id>`. The script keys the magenta, finds the six figures, scales them to the same height, puts the feet on (100, 292) and packs the atlas.
+5. **Check at game size** (the preview page shows it about 50 px tall): same face and outfit in every frame, feet planted, legs alternate, nothing pink left on edges. Redo only the failing direction.
 
-| Key | Footprint | Delivery size | Notes |
-|---|---|---|---|
-| `prop.palm` | 1 × 1 | 128 × 200 | Coconut palm |
-| `prop.tree` | 1 × 1 | 128 × 160 | Round leafy tree, three stacked low-poly cones are fine |
-| `prop.bush` | 1 × 1 | 96 × 64 | Hedge with pink flowers |
-| `prop.lamp` | 1 × 1 | 32 × 130 | Street lamp |
-| `prop.bench` | 1.4 × 0.5 | 128 × 72 | Wooden bench |
-| `prop.fountain` | 2 × 2 | 256 × 200 | Round fountain with a purple diamond on top |
-| `prop.board` | 1 × 0.4 | 110 × 130 | Purple notice board, "NEWS" |
-| `prop.jobboard` | 1.4 × 0.4 | 140 × 130 | Green job board, "JOBS" |
-| `prop.kiosk` | 0.6 × 0.6 | 64 × 110 | Directory screen |
-| `prop.busstop` | 1 × 2 | 192 × 140 | Yellow-roofed bus shelter |
-| `prop.car` | 1.8 × 0.9 | 180 × 110 | Small saloon car, any colour |
-| `prop.desk`, `prop.counter`, `prop.shelf`, `prop.rack`, `prop.table`, `prop.chair`, `prop.sofa`, `prop.cabinet`, `prop.blackboard`, `prop.plant`, `prop.screen` | as placed | 2 px per in-game px | Interior furniture in the same style |
+### 2c. Cast (NPCs in the current build)
 
-## 8. Ground tiles (seamless, opaque, isometric diamonds)
+| id | Who | Look |
+|---|---|---|
+| `tobi` | Your guide, final-year student | **Reuse existing atlas** |
+| `chioma` | Shopper / mall regular | **Reuse existing atlas** |
+| `amara` | Student in the cafe | **Reuse `amara-v2`** |
+| `emeka` | Job seeker at the plaza (replaces Daniel) | **Reuse existing atlas** |
+| `zainab` | Student | Light-brown skin, teal hijab, yellow kaftan, tote bag |
+| `ada` | Teacher at Lagoonview College | Medium skin, puff bun, cream blouse, brown skirt, purple lanyard |
+| `kolade` | Head of security | Deep skin, low cut, navy security uniform with cap and gold badge |
+| `femi` | Oakline Bank staff | Brown skin, short locs, navy blazer, white shirt |
+| `bello` | Mrs Bello, admissions officer | Light-brown skin, purple gele, lilac iro and buba |
+| `babafemi` | Retired engineer in the park | Deep skin, grey hair and beard, yellow kaftan, walking stick |
+| `tunde` | Developer at ByteHive | Medium skin, afro, grey hoodie, laptop sleeve |
+| `receptionist` | Mrs Okafor, school reception | Medium skin, gele, smart office wear |
+| `shopkeeper` | Uche, phone shop | Brown skin, low cut, green polo with name tag |
+| `nkechi` | Mama Nkechi, supermarket | Deep skin, head wrap, ankara wrapper and blouse |
+| `cook` | Iya Basira, food court | Deep skin, head wrap, kaftan, apron |
+| `barista` | Musa, cafe | Light-brown skin, cap (hula), white kaftan, apron |
+| `crowd_1`…`crowd_8` | Walkers, students, queue customers | Varied ages 16–40, everyday Lagos clothes; idle + walk only |
 
-`ground.grass` and `ground.plaza`: **128 × 64** diamonds that tile seamlessly.
+### 2d. The player
 
-## 9. Vehicles (later)
+Image models cannot keep a layered paper-doll consistent, so the player is chosen from **pre-made avatars** instead of mixed body parts:
 
-`vehicle.danfo` (yellow minibus with black stripes) and `vehicle.keke` (green-yellow tricycle), isometric, facing down-right. Not wired yet.
+- **Phase 1:** 12 starter avatars (6 skin tones `#f1c9a5 #d9a47a #b97a4f #965c38 #6f4126 #4a2a18` × 2 builds, each with a different hairstyle: low cut, afro, braids, cornrows, locs, puff, gele, hijab), all in the starter outfit (plain tee, jeans, sneakers). Ids `player_01`…`player_12`.
+- **Job uniforms:** for each starter avatar, a `security`, `teacher` and `sales` version (made by attaching the avatar's reference and asking for the same person in the uniform). Ids `player_01.security` etc.
+- **Shop outfits (phase 2):** ankara, blazer, agbada, designer, same method. Until a version exists, the game shows the code-drawn player in that outfit.
 
-## 10. Prompt template
+The character creator then becomes "pick your avatar" plus a name. Real-world growth (Uzezi's brief) later shows as outfit and accessory versions.
 
-> Isometric 2D game asset for a casual mobile tycoon game, 2:1 isometric projection, clean chunky shapes, soft flat shading (light top, mid left face, darker right face), light from the top-left, bright daylight, transparent background, anchored at the front-bottom corner, Nigerian city setting. **[Subject and notes from the tables above.]** Exact size [W × H] px. No text except: "[sign text]". No ground shadow, no background, no watermark.
+---
 
-For characters add: *"small natural-proportion person, about 6 heads tall, not chibi, sprite sheet 4 columns × 4 rows, each frame 64 × 112 px, rows facing down-right, down-left, up-right, up-left, 4-frame walk cycle, feet on the bottom edge, identical character in every frame."*
+## 3. City buildings (exteriors)
 
-## 11. Checklist before handing art back
+One image per building, the whole building on magenta, seen from the same isometric angle, **door on the side given below** (players walk into it). Include the roof details people recognise: black water tank, AC units, a satellite dish. Light, warm materials that match the props.
 
-- [ ] Transparent PNG, exact size, front-bottom-corner anchor
-- [ ] Isometric 2:1, same light direction as everything else
-- [ ] Sign text spelled exactly, no real brands or logos
-- [ ] People are natural proportions, not chibi; skin tones match the six hex values
-- [ ] Key added to `public/assets/arena/manifest.json`
-- [ ] Checked in the game with `npm run dev`
+| Key | Sign text (exact) | Footprint (tiles W × D) | Door | Look |
+|---|---|---|---|---|
+| `building.university` | COMPASS UNIVERSITY | 12 × 8 | left face, middle | 3 storeys, cream walls, purple roof trim, columns, gold diamond crest, banners |
+| `building.bank` | OAKLINE BANK | 7 × 7 | left face, middle | 3 storeys, pale blue-white cladding, dark green band, ATM by the door |
+| `building.school` | LAGOONVIEW COLLEGE | 8 × 9 | right face, middle | 2 storeys, cream walls, terracotta roof, louvre windows, flagpole, gate |
+| `building.cafe` | BREW & BUKA | 8 × 7 | right face, middle | 1 storey, warm brown roof, red-and-white awning, two outdoor tables |
+| `building.tech` | BYTEHIVE LABS | 7 × 7 | right face, middle | 3 storeys, white and slate, tall glass windows, hexagon logo |
+| `building.mall` | EKO SHOPPING PLAZA | 9 × 8 | left face, middle | 2 storeys, orange accents, shop windows, awnings |
+
+"Left face" is the side facing down-left on screen; "right face" faces down-right. Attach a screenshot of the building from the live game as the layout reference so proportions and door position match.
+
+## 4. Interiors (the mini worlds)
+
+Style reference: `hub-concept.webp` (cut-away room: back two walls shown, front walls removed, furniture inside). For each interior make **one empty room shell** (floor, two back walls, windows, wall decoration, no loose furniture, no people), then reuse prop sprites inside. The game places furniture and the walk-on pads itself.
+
+| Key | Size (tiles) | Floor and walls |
+|---|---|---|
+| `interior.school` | 18 × 14 | Cream terrazzo reception, blue-grey classroom tiles, painted block walls, notice boards |
+| `interior.mall` | 18 × 14 | Polished light tiles, orange accent strips, shop-front back walls |
+| `interior.cafe` | 14 × 12 | Warm wood floor, green tiles behind the counter, plants and framed prints |
+| `interior.university` | 20 × 14 | Four coloured wing floors (purple, green, blue, orange) around a pale main hall |
+| `interior.bank` | 16 × 12 | Grey stone floor, green carpet zones, glass partitions |
+| `interior.tech` | 16 × 12 | Light oak and concrete, slatted wood wall, glass meeting room |
+
+Ask for the full room at its true diamond shape (width = (W + D) × 32 px × 2 at delivery). The game draws the activity pads on top.
+
+## 5. Props
+
+**Reuse from `maps/sprites/` first** (desks, chairs, sofas, coffee tables, bookcases, kitchen, plants, palms, trees, bushes, fountain, boards). New props needed, same style and magenta background:
+
+| Key | Footprint | Notes |
+|---|---|---|
+| `prop.school_gate` | 3 × 1 | Painted steel gate with a guard post |
+| `prop.blackboard` | 2 × 0.3 | Green chalkboard on a frame |
+| `prop.student_desk` | 1 × 1 | Wooden school desk with bench |
+| `prop.filing_cabinet` | 1 × 0.6 | Grey steel |
+| `prop.shop_shelf` | 2 × 0.6 | Supermarket shelf with goods |
+| `prop.till` | 1.5 × 0.8 | Checkout counter with till |
+| `prop.phone_display` | 1.5 × 0.8 | Glass case with phones |
+| `prop.clothes_rack` | 1.5 × 0.5 | Rack of ankara and shirts |
+| `prop.food_stall` | 2 × 1 | Buka stall with pots and a menu board |
+| `prop.cafe_counter` | 3 × 1 | Espresso machine, cups, pastry case |
+| `prop.reception_desk` | 3 × 1 | Wood front, computer |
+| `prop.busstop` | 2 × 1 | Yellow-roofed shelter, "BUS STOP" |
+| `prop.danfo` | 2 × 1 | Yellow minibus with black stripes |
+| `prop.keke` | 1 × 0.7 | Yellow-green tricycle |
+| `prop.jobboard` | 1.5 × 0.4 | Green board, "JOBS" |
+| `prop.newsboard` | 1 × 0.4 | Purple board, "NEWS" |
+| `prop.street_lamp`, `prop.bench`, `prop.bin` | 1 × 1 | Street furniture |
+
+Delivery: the prop alone, front-bottom corner of its footprint lowest, generous margin. The pack script trims it and writes its anchor.
+
+## 6. Carried items and pickups
+
+Small isometric items for the work loop, each on magenta, about 64 px in game: `item.paper` (sheet stack), `item.box` (cardboard box), `item.book` (blue folder), `item.plate` (jollof plate), `item.cash` (green naira bundle), `item.coin` (gold coin). Make all six in **one image, in a row**, with the same light; the script splits them.
+
+## 7. What stays drawn in code
+
+Walk-on pads, progress rings, the floor grid and paths, roads, water, UI, the map and icons. These need to stay sharp and change colour with state, so they are not images.
+
+---
+
+## 8. Order of work
+
+1. **Wire existing art** (developer, no new images): load Tobi, Amara, Chioma and Emeka atlases and the reusable props. Port `art:pack`.
+2. **Player avatars `player_01`…`player_04`** first, to test the whole workflow end to end, then the other 8.
+3. **School:** `building.school`, `interior.school`, school props, Ada, Kolade, receptionist, security and teacher uniforms. This is the tutorial path.
+4. **Mall + cafe** with their NPCs and props.
+5. **University, bank, tech** buildings and interiors.
+6. Crowd walkers, vehicles, extra actions (carry, work, sit).
+
+## 9. Approval checklist (per asset)
+
+- [ ] Same camera angle and light as the existing props (put it next to `f_desk` and `n_tree_palmTall` to compare)
+- [ ] Magenta background only, no pink on the subject, no shadow
+- [ ] Natural proportions, not chibi; skin matches the cast description
+- [ ] Characters: same face and outfit in all 30 frames; legs alternate; feet planted on the guide
+- [ ] Buildings: door on the stated face; sign text spelled exactly
+- [ ] Looks right at real game size, not only zoomed in
+- [ ] Raw files committed under `art-src/`, packed files under `public/assets/arena/`, key added to `manifest.json`
