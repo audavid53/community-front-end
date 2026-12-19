@@ -237,6 +237,7 @@ export const PAD_COLORS: Record<string, PadLook> = {
   buy: { fill: 'rgba(255,255,255,0.55)', edge: '#6225e6', dashed: true }, outfit: { fill: 'rgba(255,255,255,0.55)', edge: '#db2777', dashed: true }, lesson: { fill: 'rgba(255,255,255,0.6)', edge: '#6225e6', dashed: true }, course: { fill: 'rgba(255,255,255,0.6)', edge: '#c2410c', dashed: true },
   food: { fill: 'rgba(251,146,60,0.85)', edge: '#c2410c' }, rest: { fill: 'rgba(134,239,172,0.85)', edge: '#15803d' }, social: { fill: 'rgba(244,114,182,0.8)', edge: '#be185d' }, gift: { fill: 'rgba(244,114,182,0.8)', edge: '#be185d' },
   enter: { fill: 'rgba(98,37,230,0.85)', edge: '#3d1499' }, exit: { fill: 'rgba(98,37,230,0.85)', edge: '#3d1499' },
+  taskboard: { fill: 'rgba(45,212,191,0.85)', edge: '#0f766e' },
   default: { fill: 'rgba(125,211,252,0.85)', edge: '#0369a1' },
 };
 

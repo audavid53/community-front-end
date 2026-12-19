@@ -53,6 +53,8 @@ export default function World() {
     let vw = 0, vh = 0; let switching = false; let sitSession = 0;
     const pointers = new Map<number, { x: number; y: number; sx: number; sy: number }>(); let pinch0 = 0, zoom0 = 1;
     const hud = useHud.getState();
+    // decision askers
+    let askKey = 0, askWalker: Walker | null = null, askNpc: Npc | null = null, askReady = 0; const greeted: Record<string, number> = {};
     if (!hud.zoom) useHud.setState({ zoom: Math.max(0.9, Math.min(1.5, window.innerWidth / 1000)) });
 
     const fx: play.Fx = {
@@ -63,7 +65,7 @@ export default function World() {
     const build = () => {
       solids = solidsFor(scene);
       npcs = scene.npcs.map(n => { const d = npcDef(n.id); return { id: n.id, look: d.look, name: d.name, x: n.x, y: n.y, hx: n.x, hy: n.y, tx: n.x, ty: n.y, r: n.r, dir: n.dir ?? 'se', phase: 0, moving: false, wait: Math.random() * 3, sit: !!n.sit, busy: !!n.busy, talk: isTalkable(n.id) }; });
-      walkers = []; queues = {};
+      walkers = []; queues = {}; askWalker = null; askNpc = null; askKey = 0;
       if (scene.id === 'city') {
         const zones = scene.floors.filter(f => f.pattern === 'path' || f.pattern === 'paving');
         for (let i = 0; i < 12; i++) { const z = zones[i % zones.length]; const x = z.x + Math.random() * z.w, y = z.y + Math.random() * z.d; walkers.push({ look: randLook(i + 1), x, y, tx: x, ty: y, zone: z, dir: 'se', phase: 0, moving: false, wait: Math.random() * 4 }); }
@@ -115,11 +117,18 @@ export default function World() {
       for (const n of npcs) { if (!n.talk) continue; const d = Math.hypot(n.x - player.x, n.y - player.y); if (d < bd) { bd = d; best = n; } }
       return best;
     };
+    const askerPos = (): { x: number; y: number } | null => {
+      const ch = useShift.getState().choice; if (!ch || ch.result) return null;
+      if (ch.src === 'board') { const b = scene.pads.find(q => q.id === play.boardPadFor(useShift.getState().shift?.jobId ?? '')); return b ? centre(b) : null; }
+      if (ch.src === 'seat' && askNpc) return askNpc;
+      if (ch.src === 'queue') { const f = queues[ch.station]?.[0]; if (f) return f; }
+      return askWalker;
+    };
     const talk = () => { const n = nearestNpc(); if (n) { keys.clear(); target = null; useGame.getState().setPanel({ kind: 'npc', id: n.id }); } };
 
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-      if (useGame.getState().panel) return;
+      if (useGame.getState().panel || useShift.getState().choice?.open) return;
       const k = e.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); target = null; e.preventDefault(); }
       if ((k === 'e' || k === ' ' || k === 'enter') && !e.repeat) { talk(); e.preventDefault(); }
@@ -133,9 +142,11 @@ export default function World() {
     const onMove = (e: PointerEvent) => { const p = pointers.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY; if (pointers.size === 2 && pinch0) { const [a, b] = [...pointers.values()]; useHud.getState().setZoom(zoom0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch0); } };
     const onUp = (e: PointerEvent) => {
       const p = pointers.get(e.pointerId); const multi = pointers.size > 1; pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = 0;
-      if (!p || multi || useGame.getState().panel) return;
+      if (!p || multi || useGame.getState().panel || useShift.getState().choice?.open) return;
       if (Math.hypot(p.x - p.sx, p.y - p.sy) > 10) return;
       const w = screenToWorld(e.clientX, e.clientY);
+      const ap = askerPos(); const chq = useShift.getState().choice;
+      if (ap && chq && !chq.open && chq.src !== 'board' && askReady && Math.hypot(ap.x - w.x, ap.y - w.y) < 1.4) { play.openChoice(); return; }
       const npc = npcs.find(n => n.talk && Math.hypot(n.x - w.x, n.y - w.y) < 0.7);
       if (npc && Math.hypot(npc.x - player.x, npc.y - player.y) < 1.4) { talk(); return; }
       target = npc ? { x: npc.x + 0.6, y: npc.y + 0.6 } : w;
@@ -158,6 +169,8 @@ export default function World() {
         case 'station': {
           const st = p.station!; const job = jobById(st.job); const t = job.tasks.find(t => t.id === st.task)!; const { fit, cost } = play.unitCost(t.action);
           const how = st.type === 'queue' ? 'Stay here to serve the queue.' : st.type === 'carry' ? 'Stay here to pick up, then carry it to the blue pad.' : st.type === 'route' ? 'Follow the glowing markers.' : 'Stay here to keep working.';
+          const pend = sh.choice && !sh.choice.result && sh.choice.station === p.id;
+          if (pend) return { id: p.id, title: `${p.label} · ${job.title}`, body: sh.choice!.src === 'board' ? `📋 A new task is pinned on the ${sh.choice!.role}. Walk over and read it to carry on.` : `🙋 ${sh.choice!.who?.name ?? 'Someone'} needs you. Tap them or wait a moment.`, tone: 'work', progress: sh.shift ? sh.shift.units / sh.shift.goal : undefined };
           return { id: p.id, title: `${p.label} · ${job.title}`, body: !play.isHired(st.job) ? `Apply at reception to work here.` : `${typeByAction(t.action).actionLabel} work · ${FIT_FEEL[fit].replace('Felt ', 'likely ')} for you · ⚡${cost} each. ${how}`, tone: 'work', progress: sh.shift ? sh.shift.units / sh.shift.goal : undefined };
         }
         case 'apply': { const j = jobById(p.job!); return { id: p.id, title: p.label, body: play.isHired(p.job!) ? 'You work here. Step on any yellow pad to start a shift.' : `${j.summary} Pays up to ${j.salary} coins a shift. Stand here to apply.`, tone: 'work' }; }
@@ -180,6 +193,7 @@ export default function World() {
         case 'dept': return { id: p.id, title: p.info!.title, body: p.info!.body, tone: 'info' };
         case 'vacancies': { const c = COMPANY[p.company!]; return { id: p.id, title: 'Vacancies', lines: c.vacancies.map(v => `${v.title} · ${v.pay} coins · needs ${v.needs}`), tone: 'info' }; }
         case 'watch': { const w = sh.watch; const c = COMPANY[p.company!]; return { id: p.id, title: 'Watch a shift', body: w ? undefined : 'Stand here to shadow a day (costs ⚡5). Notice which moments sound exciting and which sound draining.', lines: w ? c.watch.slice(0, w.idx + 1) : undefined, tone: 'info' }; }
+        case 'taskboard': { const ch = sh.choice; const mine = ch && ch.src === 'board' && !ch.result && play.boardPadFor(sh.shift?.jobId ?? '') === p.id; return { id: p.id, title: p.label, body: mine ? 'New task! Opening it…' : 'Tasks and incidents for your shift get pinned here. A ❗ means something needs you.', tone: mine ? 'work' : 'info' }; }
         case 'enter': return { id: p.id, title: p.label, body: 'Entering…', tone: 'info' };
         case 'exit': return { id: p.id, title: 'Exit', body: 'Back to the city…', tone: 'info' };
         default: return { id: p.id, title: p.label, tone: 'info' };
@@ -204,6 +218,7 @@ export default function World() {
         case 'trivia': once(0.5, () => g.setPanel({ kind: 'trivia' })); break;
         case 'bus': once(0.5, () => g.setPanel({ kind: 'bus' })); break;
         case 'vacancies': break;
+        case 'taskboard': { const ch = useShift.getState().choice; if (ch && ch.src === 'board' && !ch.open && !ch.result && play.boardPadFor(useShift.getState().shift?.jobId ?? '') === p.id) once(0.35, () => play.openChoice()); break; }
         case 'gift': once(0.6, () => {
           g.ensureDay(); const who = ['Zainab', 'Kemi', 'Seyi'].find(n => !useGame.getState().daily.gifts.includes(n));
           if (!who) { fx.float('Everyone has coffee today', c.x, c.y, '#6b7280'); return; }
@@ -277,7 +292,7 @@ export default function World() {
       const g = useGame.getState(); const h = useHud.getState(); const sh = useShift.getState();
       if (g.scene !== scene.id && !switching) { scene = SCENES[g.scene]; player.x = g.pos.x; player.y = g.pos.y; build(); }
       if (h.jump) { const j = h.jump; useHud.setState({ jump: null, fade: 1 }); setTimeout(() => { player.x = j.x; player.y = j.y; target = null; useHud.setState({ fade: 0 }); }, 220); }
-      const paused = !!g.panel || switching;
+      const paused = !!g.panel || switching || !!sh.choice?.open;
 
       if (!paused) {
         let dx = 0, dy = 0;
@@ -301,13 +316,40 @@ export default function World() {
 
       // route checkpoints
       const route = useShift.getState().route;
-      if (route) { const st = scene.pads.find(q => q.id === route.station)?.station; if (st) { const [cx, cy] = st.route![route.idx]; if (Math.hypot(player.x - cx, player.y - cy) < 0.7) { if (play.workUnit(route.station, st.job, st.task, fx, cx, cy)) { const nx = route.idx + 1; useShift.getState().set({ route: nx < st.route!.length ? { ...route, idx: nx } : null }); } } } else useShift.getState().set({ route: null }); }
+      if (route && !useShift.getState().choice) { const st = scene.pads.find(q => q.id === route.station)?.station; if (st) { const [cx, cy] = st.route![route.idx]; if (Math.hypot(player.x - cx, player.y - cy) < 0.7) { if (play.workUnit(route.station, st.job, st.task, fx, cx, cy)) { const nx = route.idx + 1; useShift.getState().set({ route: nx < st.route!.length ? { ...route, idx: nx } : null }); } } } else useShift.getState().set({ route: null }); }
 
       // npc talk prompt
       if (h.interactRequest !== lastInteract) { lastInteract = h.interactRequest; if (!paused) talk(); }
       const n = paused ? null : nearestNpc();
       h.setNear(n ? { id: n.id, label: `Talk to ${n.name}`, kind: 'npc' } : null);
       if (n?.id === 'tobi' && !g.flags.tut_walk) g.flag('tut_walk');
+
+      // decision askers: someone walks up / queues / raises a hand, or a notice goes up on the board
+      const ch = useShift.getState().choice;
+      if (ch && !ch.result) {
+        if (ch.born !== askKey) {
+          askKey = ch.born; askReady = 0; askNpc = null;
+          if (askWalker) { askWalker.state = 'out'; walkers.push(askWalker); askWalker = null; }
+          let src = ch.src;
+          if (src === 'seat') { const seated = npcs.filter(n => n.sit); askNpc = seated[Math.floor(Math.random() * seated.length)] ?? null; if (!askNpc) src = 'walkup'; }
+          if (src === 'queue' && !queues[ch.station]?.length) src = 'walkup';
+          if (src === 'walkup') { const a = Math.random() * 6.28; const sp = { x: Math.max(0.5, Math.min(scene.w - 0.5, player.x + Math.cos(a) * 5)), y: Math.max(0.5, Math.min(scene.h - 0.5, player.y + Math.sin(a) * 5)) }; askWalker = { look: randLook(now), x: sp.x, y: sp.y, tx: sp.x, ty: sp.y, zone: { x: 0, y: 0, w: 0, d: 0 }, dir: 'se', phase: 0, moving: false, wait: 0, state: 'in' }; }
+          const look = src === 'seat' ? askNpc?.look : src === 'queue' ? queues[ch.station][0].look : src === 'walkup' ? askWalker?.look : undefined;
+          useShift.getState().set({ choice: { ...ch, src, who: src === 'board' ? { name: ch.role, role: jobById(useShift.getState().shift?.jobId ?? 'security').title, icon: '📋' } : { name: src === 'seat' && askNpc ? askNpc.name : ch.role, role: ch.role, look } } });
+          if (src === 'board') fx.float('📋 New task on the board', player.x, player.y, '#0f766e');
+        }
+        const cur = useShift.getState().choice!;
+        if (cur.src === 'walkup' && askWalker) {
+          const tx = player.x + 0.75, ty = player.y + 0.75, d = Math.hypot(tx - askWalker.x, ty - askWalker.y);
+          if (d > 0.15) move(askWalker, tx - askWalker.x, ty - askWalker.y, Math.min(2.4 * dt, d), false); else { askWalker.moving = false; askWalker.dir = dirFrom(player.x - askWalker.x, player.y - askWalker.y); if (!askReady) askReady = now; }
+        }
+        if (cur.src === 'queue') { const f = queues[cur.station]?.[0]; if (f && Math.hypot(f.x - f.tx, f.y - f.ty) < 0.1 && !askReady) askReady = now; }
+        if (cur.src === 'seat' && !askReady) askReady = now + 300;
+        const ap = askerPos();
+        if (!cur.open && cur.src !== 'board' && askReady && now - askReady > 1600 && ap && Math.hypot(ap.x - player.x, ap.y - player.y) < (cur.src === 'seat' ? 8 : 3) && !paused) play.openChoice();
+      } else if (askKey && !ch) { askKey = 0; askReady = 0; askNpc = null; if (askWalker) { askWalker.state = 'out'; const a = Math.random() * 6.28; askWalker.tx = Math.max(0.3, Math.min(scene.w - 0.3, askWalker.x + Math.cos(a) * 8)); askWalker.ty = Math.max(0.3, Math.min(scene.h - 0.3, askWalker.y + Math.sin(a) * 8)); walkers.push(askWalker); askWalker = null; } }
+      // friendly hellos when you walk near someone
+      for (const a of npcs) { if (!a.talk || (a.bubble && a.bubble.until > now)) continue; const d = Math.hypot(a.x - player.x, a.y - player.y); if (d < 3 && d > 1.3 && (greeted[a.id] ?? 0) < now - 30000) { greeted[a.id] = now; const l = npcDef(a.id).lines[0] ?? ''; const first = l.split(/(?<=[.!?])\s/)[0]; a.bubble = { text: first.length <= 46 ? first : `👋 Hi! I'm ${a.name}`, until: now + 3200 }; } }
 
       // NPC wandering
       for (const a of npcs) {
@@ -362,7 +404,7 @@ export default function World() {
         drawPad(ctx, pad, { active: pad.id === padId, progress: pad.id === padId && ['apply', 'clockout', 'food', 'enter', 'exit', 'gift', 'topup'].includes(pad.kind) && !padFired ? Math.min(1, padHold / (pad.kind === 'apply' ? 0.9 : 0.6)) : (['buy', 'outfit', 'lesson', 'course'].includes(pad.kind) && !own ? (g.paying[pad.id] ?? 0) / Math.max(1, priceOf(pad)) : 0), t: now, dim, badge, owned: own, locked: lock, zoom: z });
       }
       // route marker
-      if (route) { const st = scene.pads.find(q => q.id === route.station)?.station; if (st) { const [cx, cy] = st.route![route.idx]; const b = Math.sin(now / 200) * 3; ctx.fillStyle = 'rgba(250,204,21,0.5)'; ctx.beginPath(); ctx.ellipse(sx(cx, cy), sy(cx, cy), 22, 11, 0, 0, 7); ctx.fill(); text(ctx, '🔦', sx(cx, cy), sy(cx, cy) - 26 + b, '20px system-ui', '#000'); } }
+      if (route && !useShift.getState().choice) { const st = scene.pads.find(q => q.id === route.station)?.station; if (st) { const [cx, cy] = st.route![route.idx]; const b = Math.sin(now / 200) * 3; ctx.fillStyle = 'rgba(250,204,21,0.5)'; ctx.beginPath(); ctx.ellipse(sx(cx, cy), sy(cx, cy), 22, 11, 0, 0, 7); ctx.fill(); text(ctx, '🔦', sx(cx, cy), sy(cx, cy) - 26 + b, '20px system-ui', '#000'); } }
 
       type D = { f: Foot; draw: () => void };
       const list: D[] = [];
@@ -373,6 +415,7 @@ export default function World() {
       for (const a of npcs) list.push({ f: pt(a.x, a.y), draw: () => { drawPerson(ctx, a.look, sx(a.x, a.y), sy(a.x, a.y), a.dir, a.phase, a.moving, { artKey: a.id, sitting: a.sit }); if (a.talk && z > 0.6) nameTag(ctx, a.name, sx(a.x, a.y), sy(a.x, a.y) - 60, '#3d1499'); if (a.bubble && a.bubble.until > now) bubble(ctx, a.bubble.text, sx(a.x, a.y), sy(a.x, a.y) - 76); if (mission?.npc === a.id) marker(ctx, sx(a.x, a.y), sy(a.x, a.y) - 80, now); } });
       for (const w of walkers) list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
       for (const q of Object.values(queues)) for (const w of q) list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
+      if (askWalker) { const w = askWalker; list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) }); }
       const carry = shiftNow.carry;
       list.push({ f: pt(player.x, player.y), draw: () => {
         const ppx = sx(player.x, player.y), ppy = sy(player.x, player.y);
@@ -383,6 +426,14 @@ export default function World() {
       list.sort((a, b) => depthCompare(a.f, b.f));
       for (const d of list) d.draw();
 
+      // the question bubble (drawn on top of everything in the world)
+      const chd = shiftNow.choice; const apos = askerPos();
+      if (chd && !chd.result && !chd.open && apos) {
+        const bx = sx(apos.x, apos.y), by = sy(apos.x, apos.y);
+        if (chd.src === 'board') { marker(ctx, bx, by - 70, now, '#0f766e'); askBubble(ctx, chd.role.toUpperCase(), '📋 New task pinned. Come and read it!', bx, by - 100, now, '#0f766e'); }
+        else if (askReady) askBubble(ctx, (chd.who?.name ?? chd.role).toUpperCase(), chd.sit.text, bx, by - (chd.src === 'seat' ? 60 : 78), now, '#c2410c');
+        else bubble(ctx, '❗', bx, by - 74);
+      }
       // waypoint marker (tutorial / "show me the way")
       const wp = h.waypoint;
       const wpHere = wp && (!wp.scene || wp.scene === scene.id);
@@ -436,6 +487,27 @@ function bubble(ctx: CanvasRenderingContext2D, t: string, x: number, y: number) 
   ctx.font = '700 12px Figtree, system-ui'; const w = Math.max(28, ctx.measureText(t).width + 16);
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 13, w, 24, 12); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 5, y + 10); ctx.lineTo(x, y + 17); ctx.lineTo(x + 5, y + 10); ctx.fill();
   text(ctx, t, x, y - 1, '700 12px Figtree, system-ui', '#2a1838');
+}
+function wrapLines(ctx: CanvasRenderingContext2D, t: string, maxW: number, maxLines: number) {
+  const words = t.split(' '); const lines: string[] = []; let cur = '';
+  for (const w of words) { const test = cur ? cur + ' ' + w : w; if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; } else cur = test; }
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S*$/, '') + '…'; }
+  return lines;
+}
+function askBubble(ctx: CanvasRenderingContext2D, head: string, body: string, x: number, y: number, t: number, accent: string) {
+  const b = Math.sin(t / 260) * 2.5; y += b;
+  ctx.font = '700 12px Figtree, system-ui'; const lines = wrapLines(ctx, body, 176, 3);
+  const w = Math.max(...lines.map(l => ctx.measureText(l).width), 90) + 24, hgt = 26 + lines.length * 15;
+  const top = y - hgt;
+  ctx.save(); ctx.shadowColor = 'rgba(30,20,50,0.28)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x - w / 2, top, w, hgt, 14); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 7, y - 1); ctx.lineTo(x, y + 9); ctx.lineTo(x + 7, y - 1); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - w / 2, top, w, hgt, 14); ctx.stroke();
+  text(ctx, head, x - w / 2 + 12, top + 12, '900 9px Figtree, system-ui', accent, 'left');
+  lines.forEach((l, i) => text(ctx, l, x - w / 2 + 12, top + 27 + i * 15, '700 12px Figtree, system-ui', '#2a1838', 'left'));
+  const pr = 9 + Math.sin(t / 150) * 1.5; ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + w / 2 - 4, top + 2, pr, 0, 7); ctx.fill(); ctx.stroke();
+  text(ctx, '!', x + w / 2 - 4, top + 2, '900 12px Figtree, system-ui', '#7c2d12');
 }
 function marker(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, color = '#f29200') {
   const b = Math.sin(t / 220) * 4;

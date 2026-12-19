@@ -5,9 +5,11 @@ import World from './game/engine/World';
 import Entry from './ui/Entry';
 import Hud from './ui/Hud';
 import Panels from './ui/Panels';
+import { useShift } from './game/shift';
 
 // Debug handle for testers and the integrating developer (e.g. __arena.getState()).
 (window as unknown as { __arena: typeof useGame }).__arena = useGame;
+(window as unknown as { __arenaShift: typeof useShift }).__arenaShift = useShift;
 
 export default function App() {
   const created = useGame(s => s.created);

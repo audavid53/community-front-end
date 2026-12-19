@@ -202,9 +202,10 @@ function TriviaPanel() {
   return (
     <Modal title="Trivia with Baba Femi" sub="3 quick questions · once a day" icon="♟️">
       {!done ? <>
-        <div className="situation">{TRIVIA[i].q}</div>
-        <div className="choices">{TRIVIA[i].o.map((o, k) => <button key={k} className={'choice' + (picked !== null ? (k === TRIVIA[i].a ? ' right' : k === picked ? ' wrong' : '') : '')} disabled={picked !== null} onClick={() => { setPicked(k); if (k === TRIVIA[i].a) setScore(score + 1); }}>{o}</button>)}</div>
-        {picked !== null && <div className="row end"><button className="btn primary" onClick={() => { setPicked(null); setI(i + 1); }}>Next</button></div>}
+        <div className="dq-stars small">{[0, 1, 2].map(n => <span key={n} className={n < score ? 'on' : ''}>★</span>)}<em>Question {i + 1} of {TRIVIA.length}</em></div>
+        <div className="dq-say">{TRIVIA[i].q}</div>
+        <div className="dq-opts">{TRIVIA[i].o.map((o, k) => <button key={i + '-' + k} className={'dq-opt' + (picked !== null ? (k === TRIVIA[i].a ? ' picked t3' : k === picked ? ' picked t1' : ' faded') : '')} style={{ animationDelay: `${k * 0.07}s` }} disabled={picked !== null} onClick={() => { setPicked(k); if (k === TRIVIA[i].a) setScore(score + 1); }}><span className={'dq-letter l' + k}>{'ABCD'[k]}</span><span className="dq-label">{o}</span><span /></button>)}</div>
+        {picked !== null && <button className="dq-go" style={{ width: '100%', marginTop: 12 }} onClick={() => { setPicked(null); setI(i + 1); }}>{picked === TRIVIA[i].a ? 'Correct! Next →' : 'Next →'}</button>}
       </> : <>
         <h3>{score}/3. {score === 3 ? '"Sharp!"' : '"Not bad."'}</h3>
         <button className="btn primary" onClick={() => { const s = useGame.getState(); s.addCoins(5 * score + 5, 'trivia'); s.addEnergy(5); useGame.setState(st => ({ daily: { ...st.daily, trivia: true } })); s.flag('trivia'); s.setPanel(null); }}>Collect <Coin n={5 * score + 5} /> and +⚡5</button>

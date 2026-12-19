@@ -19,7 +19,7 @@ This repo is a **stand-alone front-end preview** of the Career Arena, built to b
   - green pay tray (`cash`): pay piles up as you work, walk over it to collect; purple `clockout` ends the shift and shows the report
   - dashed price pads (`buy`, `outfit`, `lesson`, `course`): coins drain into the pad while you stand on it; progress is kept if you step off
   - `food`, `rest`, `social`, `gift`, `enter`/`exit`, info pads (`wing`, `dept`, `vacancies`, `watch`)
-- Every 3rd unit of work at a station brings up a short decision from the Security/Teacher/Sales simulator content.
+- **Decisions:** every 3rd unit of work at a station brings up a situation from the Security/Teacher/Sales simulator content. Who brings it is set per task in `ASK` (`src/game/play.ts`): the next person in a queue, someone who walks up, a seated student raising a hand (each shows a speech bubble with the question, then opens the overlay), or a notice on the place's task board (`board_school`, `board_mall`) that opens when the player walks onto it. The overlay is `src/ui/Decision.tsx` (stars, XP, streaks). `window.__arenaShift` exposes the shift store for testing.
 - **Zoom:** mouse wheel, pinch, `+`/`-` keys, and the floor bar buttons. The floor bar's menu jumps to areas in the current scene.
 - **Tutorial:** `src/ui/Tutorial.tsx`, coach-mark steps that highlight a `data-tour` element or show a world waypoint, and wait for the real action.
 

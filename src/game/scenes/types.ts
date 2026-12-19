@@ -22,7 +22,7 @@ export interface Prop {
 export type PadKind =
   | 'enter' | 'exit' | 'apply' | 'station' | 'drop' | 'cash' | 'clockout'
   | 'buy' | 'outfit' | 'food' | 'rest' | 'social' | 'gift' | 'topup'
-  | 'wing' | 'lesson' | 'course' | 'dept' | 'vacancies' | 'watch'
+  | 'wing' | 'lesson' | 'course' | 'dept' | 'vacancies' | 'watch' | 'taskboard'
   | 'board' | 'jobboard' | 'directory' | 'trivia' | 'bus' | 'checkpoint';
 
 export type StationType = 'queue' | 'carry' | 'route' | 'hold';

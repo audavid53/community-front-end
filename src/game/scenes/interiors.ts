@@ -34,6 +34,7 @@ export const SCHOOL: Scene = {
     { kind: 'gate', artKey: 'prop.school-gate', x: 17.4, y: 7.6, w: 0.4, d: 2.4, solid: false },
     { kind: 'tree', x: 13, y: 13.2 }, { kind: 'bench', x: 9.4, y: 7, w: 1.4, d: 0.5 },
     { kind: 'banner', x: 13.4, y: 0.05, w: 1.6, d: 0.1, color: '#c2410c', label: 'WELCOME' },
+    { kind: 'board', x: 9.3, y: 4.3, w: 1.4, d: 0.35, color: '#1f8a70', label: 'DUTY BOARD' },
   ],
   pads: [
     exitPad(16.4, 5.8),
@@ -41,6 +42,7 @@ export const SCHOOL: Scene = {
     { id: 'apply_teacher', x: 14.2, y: 2.6, w: 1.6, d: 1.3, kind: 'apply', job: 'teacher', label: 'Apply: Junior Teacher', icon: '📚' },
     { id: 'cash_school', x: 16.6, y: 2.4, w: 1.2, d: 1.2, kind: 'cash', label: 'Pay tray', icon: '💰' },
     { id: 'clock_school', x: 16.6, y: 4, w: 1.2, d: 1.2, kind: 'clockout', label: 'Clock out', icon: '⏰' },
+    { id: 'board_school', x: 9.4, y: 4.75, w: 1.3, d: 1.1, kind: 'taskboard', label: 'Duty board', icon: '📋' },
     // security stations
     { id: 'st_gate', x: 14.2, y: 11.2, w: 1.3, d: 1.3, kind: 'station', label: 'Gate post', icon: '🛂', station: { job: 'security', task: 'gate', type: 'queue', queueDir: [1, 0], spawn: [17.9, 11.85] } },
     { id: 'st_register', x: 10.1, y: 11.6, w: 1.2, d: 1.2, kind: 'station', label: 'Visitor register', icon: '📒', station: { job: 'security', task: 'register', type: 'carry', carry: 'paper', drop: 'drop_cabinet' } },
@@ -92,6 +94,7 @@ export const MALL: Scene = {
     { kind: 'counter', artKey: 'prop.till', x: 15.4, y: 9, w: 2, d: 0.9, color: '#1f8a70' },
     { kind: 'plant', x: 7.6, y: 0.3 }, { kind: 'plant', x: 14.6, y: 0.3 },
     { kind: 'banner', x: 2.4, y: 0.05, w: 2.6, d: 0.1, color: '#3b82f6', label: 'PHONES' },
+    { kind: 'board', x: 13.0, y: 6.75, w: 1.4, d: 0.35, color: '#f29200', label: "MANAGER'S BOARD" },
   ],
   pads: [
     exitPad(8.2, 12.5),
@@ -109,6 +112,7 @@ export const MALL: Scene = {
     { id: 'food_energy', x: 5.6, y: 9.7, w: 1.3, d: 1.2, kind: 'food', item: 'energy', label: 'Energy drink', icon: '🥤' },
     { id: 'apply_sales', x: 15.4, y: 4.6, w: 1.6, d: 1.3, kind: 'apply', job: 'sales', label: 'Apply: Sales Assistant', icon: '🛒' },
     { id: 'cash_mall', x: 13.2, y: 4.9, w: 1.2, d: 1.2, kind: 'cash', label: 'Pay tray', icon: '💰' },
+    { id: 'board_mall', x: 13.1, y: 7.15, w: 1.3, d: 1.1, kind: 'taskboard', label: "Manager's board", icon: '📋' },
     { id: 'clock_mall', x: 15.6, y: 6.3, w: 1.2, d: 1.1, kind: 'clockout', label: 'Clock out', icon: '⏰' },
     { id: 'st_restock', x: 16.2, y: 1.4, w: 1.2, d: 1.2, kind: 'station', label: 'Stockroom', icon: '📦', station: { job: 'sales', task: 'restock', type: 'carry', carry: 'box', drop: 'drop_shelves' } },
     { id: 'drop_shelves', x: 10.4, y: 9.4, w: 1.1, d: 1.2, kind: 'drop', stationId: 'st_restock', label: 'Empty shelves', icon: '🧺' },

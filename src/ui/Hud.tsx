@@ -6,7 +6,7 @@ import { MISSIONS } from '../game/data/missions';
 import { SCENES } from '../game/scenes';
 import { CITY } from '../game/scenes/city';
 import { jobById } from '../game/data/jobs';
-import { answerChoice } from '../game/play';
+import Decision from './Decision';
 import { NPCS } from '../game/data/npcs';
 import { Portrait } from './common';
 import Tutorial from './Tutorial';
@@ -49,6 +49,7 @@ export default function Hud() {
       {g.profile.admission !== 'admitted' && !g.admittedPreview && <div className="admission-tag" title="Lessons and promotions unlock when Compass University admits you">🎓 Admission under review</div>}
       {low && <div className="low-banner">{g.energy < 1 ? 'Out of energy. Eat, rest on a bench, sit with people at the Cafe, or come back later.' : 'Energy is low. Refuel before more work.'}</div>}
       <BottomCards />
+      <Decision />
       {near && <button className="prompt" onClick={requestInteract}><kbd>E</kbd>{near.label}</button>}
       <Toasts />
       <Joystick />
@@ -116,6 +117,7 @@ function ShiftBar() {
       <b>{jobById(sh.jobId).title}</b>
       <div className="progress"><div style={{ width: (sh.units / sh.goal) * 100 + '%' }} /></div>
       <span>{sh.units}/{sh.goal}{sh.done ? ' · done! clock out' : ''}</span>
+      {sh.stars > 0 && <span className="stars">★ {sh.stars}</span>}
       {carry && <span className="chip">Carrying {carry.n}</span>}
       {route && <span className="chip">Patrol: marker {route.idx + 1}</span>}
     </div>
@@ -124,17 +126,7 @@ function ShiftBar() {
 
 function BottomCards() {
   const card = useHud(s => s.card);
-  const choice = useShift(s => s.choice);
   const feedback = useShift(s => s.feedback);
-  const scene = useGame(s => s.scene);
-  const shiftJob = useShift(s => s.shift?.jobId);
-  if (choice && shiftJob && jobById(shiftJob).place === scene) return (
-    <div className="choice-card">
-      <small>{jobById(useShift.getState().shift?.jobId ?? 'security').tasks.find(t => t.id === choice.task)?.title}</small>
-      <b>{choice.sit.text}</b>
-      <div className="choices">{choice.sit.choices.map((c, i) => <button key={i} className="choice" onClick={() => answerChoice(i)}><span>{c.label}</span>{c.energy > 0 && <span className="choice-meta">⚡ more effort</span>}</button>)}</div>
-    </div>
-  );
   return (
     <>
       {feedback && <div className="feedback-pop">{feedback}</div>}

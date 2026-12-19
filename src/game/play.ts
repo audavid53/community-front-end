@@ -1,5 +1,5 @@
 import { useGame } from './store';
-import { useShift, SHIFT_GOAL, type Report } from './shift';
+import { useShift, type AskSrc, SHIFT_GOAL, type Report } from './shift';
 import { jobById, payMultiplier } from './data/jobs';
 import { fitFor, FIT_COST } from './data/careerTypes';
 import { FOODS, ITEMS, MEALS_PER_DAY } from './data/shop';
@@ -35,7 +35,7 @@ export function ensureShift(job: string, fx: Fx, x: number, y: number): boolean 
   if (st.shift && st.shift.jobId !== job) { fx.float(`Clock out of ${jobById(st.shift.jobId).title} first`, x, y, '#b45309'); return false; }
   if (st.shift?.done) { fx.float('Shift done! Collect pay and clock out', x, y, '#6d28d9'); return false; }
   if (!st.shift) {
-    useShift.getState().set({ shift: { jobId: job, units: 0, goal: SHIFT_GOAL, qualities: [], logs: [], paid: 0, byStation: {}, done: false } });
+    useShift.getState().set({ shift: { jobId: job, units: 0, goal: SHIFT_GOAL, qualities: [], logs: [], paid: 0, byStation: {}, done: false, stars: 0, streak: 0 } });
     if (UNIFORM[job]) useGame.setState({ wearing: g.outfit, outfit: UNIFORM[job] });
     g.toast(`Shift started: ${jobById(job).title}. ${SHIFT_GOAL} pieces of work to finish.`, 'info');
   }
@@ -59,28 +59,48 @@ export function workUnit(stationId: string, job: string, task: string, fx: Fx, x
   // every 3rd piece of work at a station, something happens that needs a decision
   if (byStation[stationId] % 3 === 0 && units < sh.goal + 1) {
     const sit = t.pool[Math.floor(Math.random() * t.pool.length)];
-    s.set({ choice: { station: stationId, task, sit } });
+    const [src, role] = (ASK[task] ?? 'walkup:Visitor').split(':') as [AskSrc, string];
+    s.set({ choice: { station: stationId, task, sit, src, role: role ?? '', open: false, born: performance.now() } });
   }
   if (units >= sh.goal) { g.toast('Shift complete! Grab your pay from the green tray and clock out.', 'good'); }
   return true;
 }
 
+/** Who brings each kind of decision. queue = next person in line, walkup = someone walks over, seat = a seated person raises a hand, board = a notice appears on the duty board. */
+export const ASK: Record<string, string> = {
+  gate: 'queue:Visitor', register: 'board:Duty board', patrol: 'walkup:Student',
+  plan: 'board:Staff notice board', class: 'seat:Student', questions: 'queue:Student', grade: 'board:Staff notice board',
+  restock: 'board:Manager\'s board', till: 'queue:Customer', greet: 'walkup:Shopper', display: 'board:Manager\'s board',
+};
+export const boardPadFor = (job: string) => 'board_' + jobById(job).place;
+export const starsFor = (q: number) => (q >= 0.9 ? 3 : q >= 0.6 ? 2 : 1);
+
+export function openChoice() { const s = useShift.getState(); if (s.choice && !s.choice.open) s.set({ choice: { ...s.choice, open: true } }); }
+
 export function answerChoice(i: number) {
-  const s = useShift.getState(); const c = s.choice; if (!c || !s.shift) return;
+  const s = useShift.getState(); const c = s.choice; if (!c || !s.shift || c.result) return;
   const ch = c.sit.choices[i];
   const t = jobById(s.shift.jobId).tasks.find(t => t.id === c.task)!;
   const { fit } = unitCost(t.action);
   const extra = Math.round(ch.energy * 0.5 * FIT_COST[fit] * 10) / 10;
-  useGame.getState().spendEnergy(extra);
+  const g = useGame.getState();
+  g.spendEnergy(extra);
+  const stars = starsFor(ch.quality);
+  const streak = stars === 3 ? s.shift.streak + 1 : 0;
+  const xp = stars * 2 + (streak >= 3 ? 2 : 0);
+  g.addXp(xp);
+  const best = c.sit.choices.reduce((b, x, k) => (x.quality > c.sit.choices[b].quality ? k : b), 0);
+  const note = ch.note ?? (stars === 3 ? 'Good call. That\'s how a pro handles it.' : stars === 2 ? 'That works, but there was a better option.' : 'That could cause problems later.');
   const cashPad = cashPadFor(s.shift.jobId);
   s.set({
-    choice: null,
-    shift: { ...s.shift, qualities: [...s.shift.qualities, ch.quality], logs: extra ? [...s.shift.logs, { action: t.action, spent: extra, fit }] : s.shift.logs },
+    choice: { ...c, result: { picked: i, best, stars, xp, extra, note, streak } },
+    shift: { ...s.shift, stars: s.shift.stars + stars, streak, qualities: [...s.shift.qualities, ch.quality], logs: extra ? [...s.shift.logs, { action: t.action, spent: extra, fit }] : s.shift.logs },
     cash: ch.coins ? { ...s.cash, [cashPad]: (s.cash[cashPad] ?? 0) + ch.coins } : s.cash,
-    feedback: ch.note ?? (ch.quality >= 0.9 ? 'Good call.' : ch.quality >= 0.6 ? 'That works, but there was a better option.' : 'That could cause problems later.'),
   });
-  setTimeout(() => useShift.getState().set({ feedback: null }), 2600);
 }
+
+/** Close the decision overlay after the result has been shown. */
+export function finishChoice() { useShift.getState().set({ choice: null }); }
 
 export const cashPadFor = (job: string) => (jobById(job).place === 'mall' ? 'cash_mall' : 'cash_school');
 
