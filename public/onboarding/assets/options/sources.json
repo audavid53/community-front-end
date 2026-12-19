@@ -1,0 +1,214 @@
+[
+  {
+    "name": "social",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4f1.png"
+  },
+  {
+    "name": "friends",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f46b.png"
+  },
+  {
+    "name": "search",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f50e.png"
+  },
+  {
+    "name": "video",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3a5.png"
+  },
+  {
+    "name": "teacher",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f9d1-200d-1f3eb.png"
+  },
+  {
+    "name": "other",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4ac.png"
+  },
+  {
+    "name": "young",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f9d2.png"
+  },
+  {
+    "name": "calendar",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4c5.png"
+  },
+  {
+    "name": "heart",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2764.png"
+  },
+  {
+    "name": "purpose",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3af.png"
+  },
+  {
+    "name": "money",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4b0.png"
+  },
+  {
+    "name": "relax",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f33f.png"
+  },
+  {
+    "name": "music",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3b5.png"
+  },
+  {
+    "name": "content",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4f9.png"
+  },
+  {
+    "name": "design",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3a8.png"
+  },
+  {
+    "name": "data",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4ca.png"
+  },
+  {
+    "name": "business",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3ea.png"
+  },
+  {
+    "name": "seed",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f331.png"
+  },
+  {
+    "name": "clock",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/23f0.png"
+  },
+  {
+    "name": "experience",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4bc.png"
+  },
+  {
+    "name": "award",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3c6.png"
+  },
+  {
+    "name": "clear",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4a1.png"
+  },
+  {
+    "name": "explore",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f5fa.png"
+  },
+  {
+    "name": "paths",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f500.png"
+  },
+  {
+    "name": "question",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2753.png"
+  },
+  {
+    "name": "daily",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2600.png"
+  },
+  {
+    "name": "weekly",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4c6.png"
+  },
+  {
+    "name": "time",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/231b.png"
+  },
+  {
+    "name": "necessary",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f514.png"
+  },
+  {
+    "name": "strong",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4aa.png"
+  },
+  {
+    "name": "approach",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f527.png"
+  },
+  {
+    "name": "pause",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/23f8.png"
+  },
+  {
+    "name": "move",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f6b6.png"
+  },
+  {
+    "name": "stable",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3e0.png"
+  },
+  {
+    "name": "impact",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f30d.png"
+  },
+  {
+    "name": "yes",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2705.png"
+  },
+  {
+    "name": "ahead",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f52d.png"
+  },
+  {
+    "name": "instant",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/26a1.png"
+  },
+  {
+    "name": "student",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f393.png"
+  },
+  {
+    "name": "graduate",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4dc.png"
+  },
+  {
+    "name": "service",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f1f3-1f1ec.png"
+  },
+  {
+    "name": "work",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4bb.png"
+  },
+  {
+    "name": "job",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f50d.png"
+  },
+  {
+    "name": "resources",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f9f0.png"
+  },
+  {
+    "name": "support",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f91d.png"
+  },
+  {
+    "name": "unlock",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f513.png"
+  },
+  {
+    "name": "passion",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/2728.png"
+  },
+  {
+    "name": "book",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4da.png"
+  },
+  {
+    "name": "network",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f465.png"
+  },
+  {
+    "name": "mentor",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f9d1-200d-1f4bc.png"
+  },
+  {
+    "name": "rocket",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f680.png"
+  },
+  {
+    "name": "gift",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f381.png"
+  },
+  {
+    "name": "shield",
+    "source": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f6e1.png"
+  }
+]

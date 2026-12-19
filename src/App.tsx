@@ -1,0 +1,38 @@
+import { useEffect, useState } from 'react';
+import { useGame, readOnboarding } from './game/store';
+import { loadManifest } from './game/engine/assets';
+import World from './game/engine/World';
+import Entry from './ui/Entry';
+import Hud from './ui/Hud';
+import Panels from './ui/Panels';
+
+// Debug handle for testers and the integrating developer (e.g. __arena.getState()).
+(window as unknown as { __arena: typeof useGame }).__arena = useGame;
+
+export default function App() {
+  const created = useGame(s => s.created);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    loadManifest().finally(() => setReady(true));
+    // Coming back from the onboarding: refresh the profile (name, age group, admission status).
+    const params = new URLSearchParams(location.search);
+    if (params.get('from') === 'onboarding') {
+      const ob = readOnboarding();
+      if (ob) useGame.setState(s => ({ profile: { ...s.profile, ...ob, first: s.created && s.profile.first ? s.profile.first : ob.first ?? '' } }));
+      history.replaceState(null, '', '/');
+    } else if (params.has('skip')) history.replaceState(null, '', '/');
+    const id = setInterval(() => useGame.getState().tick(), 5000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (!ready) return <div className="loading"><div className="spinner" />Loading the Arena…</div>;
+  if (!created) return <Entry />;
+  return (
+    <div className="game">
+      <World />
+      <Hud />
+      <Panels />
+    </div>
+  );
+}

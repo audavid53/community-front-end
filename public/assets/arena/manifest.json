@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "Add art here as \"key\": \"relative/path.png\". Keys and sizes are in ASSET-BRIEF.md. Anything missing falls back to the built-in procedural art.",
+  "assets": {}
+}
