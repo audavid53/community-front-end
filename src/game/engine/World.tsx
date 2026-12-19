@@ -1,31 +1,37 @@
 import { useEffect, useRef } from 'react';
-import type { Dir } from '../types';
-import { BUILDINGS, PROPS, SOLIDS, INTERACTABLES, WORLD_W, WORLD_H, type Rect, type Interactable } from '../data/world';
-import { NPCS } from '../data/npcs';
-import { MISSIONS } from '../data/missions';
 import { useGame } from '../store';
 import { useHud } from '../hud';
-import { drawGround, drawBuilding, drawProp, drawTraffic } from './render';
-import { drawCharacter } from './character';
+import { useShift } from '../shift';
+import { SCENES, type Scene, type Pad, type SceneId } from '../scenes';
+import { CITY } from '../scenes/city';
+import { sx, sy, toWorld, dirFrom, depthCompare, type Foot, type IsoDir } from '../iso/iso';
+import { drawSlab, drawFloor, drawWalls, drawProp, drawPad, drawZoneLabels, footOf, tileRange } from '../iso/scene-render';
+import { drawPerson, type CarryKind } from '../iso/person';
+import { text } from '../iso/draw';
+import { npcDef, isTalkable } from '../data/npcs';
+import { MISSIONS } from '../data/missions';
+import { ITEMS } from '../data/shop';
+import { LESSONS, COURSES, WINGS } from '../data/lessons';
+import { COMPANY, jobById } from '../data/jobs';
+import { FIT_FEEL, typeByAction } from '../data/careerTypes';
+import type { Look } from '../types';
+import * as play from '../play';
 
-const SPEED = 150;
-const FEET = { w: 18, h: 10 };
+const SPEED = 3.4; // tiles per second
+const R = 0.22;    // player radius in tiles
 
-interface Actor { x: number; y: number; dir: Dir; phase: number; moving: boolean }
-interface NpcActor extends Actor { id: string; hx: number; hy: number; tx: number; ty: number; wait: number }
+interface Actor { x: number; y: number; dir: IsoDir; phase: number; moving: boolean }
+interface Npc extends Actor { id: string; look: Look; name: string; hx: number; hy: number; tx: number; ty: number; r: number; wait: number; sit: boolean; busy: boolean; talk: boolean; bubble?: { text: string; until: number } }
+interface Walker extends Actor { look: Look; tx: number; ty: number; zone: { x: number; y: number; w: number; d: number }; wait: number; state?: 'in' | 'wait' | 'out'; station?: string; carry?: CarryKind }
+interface Floater { x: number; y: number; text: string; color: string; born: number }
+interface CoinFx { x: number; y: number; born: number; delay: number }
 
-function blocked(x: number, y: number) {
-  const fx = x - FEET.w / 2, fy = y - FEET.h;
-  for (const s of SOLIDS) if (fx < s.x + s.w && fx + FEET.w > s.x && fy < s.y + s.h && fy + FEET.h > s.y) return true;
-  return x < 0 || y < 0 || x > WORLD_W || y > WORLD_H;
-}
+const randLook = (seed: number): Look => { const h = Math.floor(Math.abs(Math.sin(seed * 999.7) * 1e6)); const outs = ['tee_purple', 'tee_green', 'hoodie', 'kaftan', 'ankara', 'blazer', 'agbada']; return { skin: 1 + (h % 5), hair: (h >> 3) % 8, hairColor: (h >> 6) % 3, outfit: outs[(h >> 9) % outs.length], body: (h >> 12) % 2 ? 'a' : 'b' }; };
 
-function openSpot(it: Interactable) {
-  const g = useGame.getState();
-  const k = it.kind;
-  if (k.type === 'place') g.setPanel({ kind: 'place', place: k.place });
-  else if (k.type === 'rest') g.setPanel({ kind: 'rest', spot: k.spot });
-  else g.setPanel({ kind: k.type } as never);
+function solidsFor(scene: Scene): Foot[] {
+  const s: Foot[] = scene.props.filter(p => p.solid !== false && p.kind !== 'flowers' && p.kind !== 'banner').map(footOf);
+  for (const f of scene.floors) if (f.pattern === 'water' || f.pattern === 'road') s.push({ x: f.x, y: f.y, w: f.w, d: f.d });
+  return s;
 }
 
 export default function World() {
@@ -33,207 +39,413 @@ export default function World() {
 
   useEffect(() => {
     const canvas = ref.current!; const ctx = canvas.getContext('2d')!;
+    let scene: Scene = SCENES[useGame.getState().scene] ?? CITY;
+    let solids = solidsFor(scene);
     const start = useGame.getState().pos;
-    const player: Actor = { x: start.x, y: start.y, dir: 'down', phase: 0, moving: false };
-    const npcs: NpcActor[] = NPCS.map(n => ({ id: n.id, x: n.x, y: n.y, hx: n.x, hy: n.y, tx: n.x, ty: n.y, dir: 'down', phase: 0, moving: false, wait: Math.random() * 3 }));
+    const player: Actor & { sitting: boolean } = { x: start.x, y: start.y, dir: 'se', phase: 0, moving: false, sitting: false };
+    let npcs: Npc[] = [], walkers: Walker[] = [], queues: Record<string, Walker[]> = {};
+    const floaters: Floater[] = []; const coinFx: CoinFx[] = [];
     const keys = new Set<string>();
     let target: { x: number; y: number } | null = null;
-    let pending: { kind: 'npc' | 'spot'; id: string } | null = null;
-    let cam = { x: 0, y: 0, z: 1 };
+    let padId: string | null = null, padHold = 0, padFired = false, padTick = 0;
+    let cam = { x: 0, y: 0 };
     let raf = 0, last = performance.now(), saveAt = 0, lastInteract = useHud.getState().interactRequest;
-    let vw = 0, vh = 0;
+    let vw = 0, vh = 0; let switching = false; let sitSession = 0;
+    const pointers = new Map<number, { x: number; y: number; sx: number; sy: number }>(); let pinch0 = 0, zoom0 = 1;
+    const hud = useHud.getState();
+    if (!hud.zoom) useHud.setState({ zoom: Math.max(0.9, Math.min(1.5, window.innerWidth / 1000)) });
 
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      vw = canvas.clientWidth; vh = canvas.clientHeight;
-      canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const fx: play.Fx = {
+      float: (t, x, y, color = '#3d1499') => { if (floaters.some(f => f.text === t && performance.now() - f.born < 900)) return; floaters.push({ x, y, text: t, color, born: performance.now() }); },
+      coins: (x, y, n) => { const k = Math.min(12, Math.max(3, Math.round(n / 10))); for (let i = 0; i < k; i++) coinFx.push({ x, y, born: performance.now(), delay: i * 45 }); },
     };
-    resize();
-    const ro = new ResizeObserver(resize); ro.observe(canvas);
 
-    const nearest = () => {
-      let best: { kind: 'npc' | 'spot'; id: string; label: string; d: number } | null = null;
-      for (const n of npcs) { const d = Math.hypot(n.x - player.x, n.y - player.y); const def = NPCS.find(q => q.id === n.id)!; if (d < 48 && (!best || d < best.d)) best = { kind: 'npc', id: n.id, label: `Talk to ${def.name}`, d }; }
-      for (const it of INTERACTABLES) { const d = Math.hypot(it.x - player.x, it.y - player.y); if (d < it.r && (!best || d < best.d)) best = { kind: 'spot', id: it.id, label: it.label, d }; }
+    const build = () => {
+      solids = solidsFor(scene);
+      npcs = scene.npcs.map(n => { const d = npcDef(n.id); return { id: n.id, look: d.look, name: d.name, x: n.x, y: n.y, hx: n.x, hy: n.y, tx: n.x, ty: n.y, r: n.r, dir: n.dir ?? 'se', phase: 0, moving: false, wait: Math.random() * 3, sit: !!n.sit, busy: !!n.busy, talk: isTalkable(n.id) }; });
+      walkers = []; queues = {};
+      if (scene.id === 'city') {
+        const zones = scene.floors.filter(f => f.pattern === 'path' || f.pattern === 'paving');
+        for (let i = 0; i < 12; i++) { const z = zones[i % zones.length]; const x = z.x + Math.random() * z.w, y = z.y + Math.random() * z.d; walkers.push({ look: randLook(i + 1), x, y, tx: x, ty: y, zone: z, dir: 'se', phase: 0, moving: false, wait: Math.random() * 4 }); }
+      }
+      for (const p of scene.pads) if (p.kind === 'station' && p.station?.type === 'queue') queues[p.id] = [];
+    };
+    build();
+
+    const resize = () => { const dpr = Math.min(window.devicePixelRatio || 1, 2); vw = canvas.clientWidth; vh = canvas.clientHeight; canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    resize(); const ro = new ResizeObserver(resize); ro.observe(canvas);
+
+    const blocked = (x: number, y: number) => {
+      if (x < R || y < R || x > scene.w - R || y > scene.h - R) return true;
+      for (const s of solids) if (x > s.x - R && x < s.x + s.w + R && y > s.y - R && y < s.y + s.d + R) return true;
+      return false;
+    };
+    const move = (a: Actor, dx: number, dy: number, dist: number, collide: boolean) => {
+      const len = Math.hypot(dx, dy); if (len < 1e-4) { a.moving = false; return false; }
+      const mx = (dx / len) * dist, my = (dy / len) * dist; let ok = false;
+      if (!collide || !blocked(a.x + mx, a.y)) { a.x += mx; ok = true; }
+      if (!collide || !blocked(a.x, a.y + my)) { a.y += my; ok = true; }
+      a.dir = dirFrom(dx, dy); a.moving = ok; if (ok) a.phase += dist * 4.2;
+      return ok;
+    };
+
+    const switchScene = (to: SceneId, pos?: { x: number; y: number }) => {
+      if (switching) return; switching = true;
+      useHud.setState({ fade: 1 });
+      setTimeout(() => {
+        const from = scene.id;
+        scene = SCENES[to];
+        let p = pos ?? scene.spawn;
+        if (to === 'city' && from !== 'city') {
+          const door = CITY.pads.find(d => d.id === 'door_' + from)!; const b = CITY.props.find(q => q.building?.scene === from)!.building!;
+          p = { x: door.x + (door.w ?? 1.2) / 2 + (b.door === 'right' ? 1.1 : 0), y: door.y + (door.d ?? 1.2) / 2 + (b.door === 'left' ? 1.1 : 0) };
+        }
+        player.x = p.x; player.y = p.y; target = null; padId = null; player.sitting = false;
+        useGame.setState({ scene: to, pos: { ...p } });
+        build();
+        if (to === 'university') useGame.getState().flag('visited_uni');
+        if (to === 'bank') useGame.getState().flag('visited_bank');
+        if (to === 'mall') useGame.getState().flag('saw_phone_price');
+        setTimeout(() => { useHud.setState({ fade: 0 }); switching = false; }, 60);
+      }, 260);
+    };
+
+    const nearestNpc = () => {
+      let best: Npc | null = null, bd = 1.25;
+      for (const n of npcs) { if (!n.talk) continue; const d = Math.hypot(n.x - player.x, n.y - player.y); if (d < bd) { bd = d; best = n; } }
       return best;
     };
-    const interact = (n: { kind: 'npc' | 'spot'; id: string }) => {
-      target = null; pending = null; keys.clear();
-      if (n.kind === 'npc') useGame.getState().setPanel({ kind: 'npc', id: n.id });
-      else { const it = INTERACTABLES.find(i => i.id === n.id); if (it) openSpot(it); }
-    };
+    const talk = () => { const n = nearestNpc(); if (n) { keys.clear(); target = null; useGame.getState().setPanel({ kind: 'npc', id: n.id }); } };
 
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const t = e.target as HTMLElement; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       if (useGame.getState().panel) return;
       const k = e.key.toLowerCase();
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); target = null; pending = null; e.preventDefault(); }
-      if ((k === 'e' || k === ' ' || k === 'enter') && !e.repeat) { const n = nearest(); if (n) { interact(n); e.preventDefault(); } }
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { keys.add(k); target = null; e.preventDefault(); }
+      if ((k === 'e' || k === ' ' || k === 'enter') && !e.repeat) { talk(); e.preventDefault(); }
+      if (k === '=' || k === '+') useHud.getState().setZoom(useHud.getState().zoom * 1.15);
+      if (k === '-' || k === '_') useHud.getState().setZoom(useHud.getState().zoom / 1.15);
     };
     const onKeyUp = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
     const onBlur = () => keys.clear();
-    const toWorld = (cx: number, cy: number) => { const r = canvas.getBoundingClientRect(); return { x: (cx - r.left) / cam.z + cam.x, y: (cy - r.top) / cam.z + cam.y }; };
-    const onPointer = (e: PointerEvent) => {
-      if (useGame.getState().panel) return;
-      const p = toWorld(e.clientX, e.clientY);
-      // clicked an NPC or a spot? walk there and interact on arrival
-      const npc = npcs.find(n => Math.abs(n.x - p.x) < 18 && p.y < n.y + 6 && p.y > n.y - 52);
-      const spot = !npc && INTERACTABLES.find(i => Math.hypot(i.x - p.x, i.y - p.y) < 34);
-      const bld = !npc && !spot && BUILDINGS.find(b => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h);
-      if (npc) { target = { x: npc.x, y: npc.y + 22 }; pending = { kind: 'npc', id: npc.id }; }
-      else if (spot) { target = { x: spot.x, y: spot.y }; pending = { kind: 'spot', id: spot.id }; }
-      else if (bld) { target = { x: bld.door.x, y: bld.door.y + 16 }; pending = { kind: 'spot', id: 'door_' + bld.id }; }
-      else { target = p; pending = null; }
+    const screenToWorld = (cx: number, cy: number) => { const r = canvas.getBoundingClientRect(); const z = useHud.getState().zoom; const px = (cx - r.left - vw / 2) / z + cam.x, py = (cy - r.top - vh / 2) / z + cam.y; return toWorld(px, py); };
+    const onDown = (e: PointerEvent) => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }); if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = useHud.getState().zoom; } };
+    const onMove = (e: PointerEvent) => { const p = pointers.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY; if (pointers.size === 2 && pinch0) { const [a, b] = [...pointers.values()]; useHud.getState().setZoom(zoom0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch0); } };
+    const onUp = (e: PointerEvent) => {
+      const p = pointers.get(e.pointerId); const multi = pointers.size > 1; pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = 0;
+      if (!p || multi || useGame.getState().panel) return;
+      if (Math.hypot(p.x - p.sx, p.y - p.sy) > 10) return;
+      const w = screenToWorld(e.clientX, e.clientY);
+      const npc = npcs.find(n => n.talk && Math.hypot(n.x - w.x, n.y - w.y) < 0.7);
+      if (npc && Math.hypot(npc.x - player.x, npc.y - player.y) < 1.4) { talk(); return; }
+      target = npc ? { x: npc.x + 0.6, y: npc.y + 0.6 } : w;
     };
-    const onTeleport = (e: Event) => { const d = (e as CustomEvent<{ x: number; y: number }>).detail; player.x = d.x; player.y = d.y; target = null; };
-    window.addEventListener('arena:teleport', onTeleport);
-    window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKeyUp); window.addEventListener('blur', onBlur);
-    canvas.addEventListener('pointerdown', onPointer);
+    const onWheel = (e: WheelEvent) => { e.preventDefault(); const h = useHud.getState(); h.setZoom(h.zoom * Math.exp(-e.deltaY * 0.0015)); };
+    const onTeleport = (e: Event) => { const d = (e as CustomEvent<{ x: number; y: number; scene?: SceneId }>).detail; if (d.scene && d.scene !== scene.id) switchScene(d.scene, d.x || d.y ? d : undefined); else { player.x = d.x; player.y = d.y; target = null; } };
+    window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKeyUp); window.addEventListener('blur', onBlur); window.addEventListener('arena:teleport', onTeleport);
+    canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove); canvas.addEventListener('pointerup', onUp); canvas.addEventListener('pointercancel', onUp); canvas.addEventListener('wheel', onWheel, { passive: false });
 
-    const moveActor = (a: Actor, dx: number, dy: number, dt: number, speed: number, collide = true) => {
-      const len = Math.hypot(dx, dy);
-      if (len < 0.01) { a.moving = false; return false; }
-      const sx = (dx / len) * speed * dt, sy = (dy / len) * speed * dt;
-      let moved = false;
-      if (!collide || !blocked(a.x + sx, a.y)) { a.x += sx; moved = true; }
-      if (!collide || !blocked(a.x, a.y + sy)) { a.y += sy; moved = true; }
-      a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-      a.moving = moved; if (moved) a.phase += dt * speed / 9;
-      return moved;
+    /* -------------------- pads -------------------- */
+    const padAt = (x: number, y: number) => scene.pads.find(p => x >= p.x && x <= p.x + (p.w ?? 1.2) && y >= p.y && y <= p.y + (p.d ?? 1.2)) ?? null;
+    const centre = (p: Pad) => ({ x: p.x + (p.w ?? 1.2) / 2, y: p.y + (p.d ?? 1.2) / 2 });
+    const priceOf = (p: Pad) => p.kind === 'buy' || p.kind === 'outfit' ? ITEMS.find(i => i.id === p.item)!.price : p.kind === 'lesson' ? LESSONS.find(l => l.id === p.lesson)!.price : p.kind === 'course' ? COURSES.find(c => c.id === p.course)!.price : 0;
+    const owned = (p: Pad) => { const g = useGame.getState(); return (p.kind === 'buy' || p.kind === 'outfit') ? g.inventory.includes(p.item!) : p.kind === 'lesson' ? g.lessons.includes(p.lesson!) : p.kind === 'course' ? g.courses.includes(p.course!) : false; };
+    const locked = (p: Pad) => (p.kind === 'lesson' || p.kind === 'course') && !useGame.getState().admitted();
+
+    const cardFor = (p: Pad): import('../hud').PadCard => {
+      const g = useGame.getState(); const sh = useShift.getState();
+      switch (p.kind) {
+        case 'station': {
+          const st = p.station!; const job = jobById(st.job); const t = job.tasks.find(t => t.id === st.task)!; const { fit, cost } = play.unitCost(t.action);
+          const how = st.type === 'queue' ? 'Stay here to serve the queue.' : st.type === 'carry' ? 'Stay here to pick up, then carry it to the blue pad.' : st.type === 'route' ? 'Follow the glowing markers.' : 'Stay here to keep working.';
+          return { id: p.id, title: `${p.label} · ${job.title}`, body: !play.isHired(st.job) ? `Apply at reception to work here.` : `${typeByAction(t.action).actionLabel} work · ${FIT_FEEL[fit].replace('Felt ', 'likely ')} for you · ⚡${cost} each. ${how}`, tone: 'work', progress: sh.shift ? sh.shift.units / sh.shift.goal : undefined };
+        }
+        case 'apply': { const j = jobById(p.job!); return { id: p.id, title: p.label, body: play.isHired(p.job!) ? 'You work here. Step on any yellow pad to start a shift.' : `${j.summary} Pays up to ${j.salary} coins a shift. Stand here to apply.`, tone: 'work' }; }
+        case 'drop': return { id: p.id, title: p.label, body: sh.carry?.station === p.stationId ? 'Dropping off…' : 'Bring items here.', tone: 'work' };
+        case 'cash': return { id: p.id, title: 'Pay tray', body: 'Your pay piles up here as you work. Walk over it to collect.', tone: 'good' };
+        case 'clockout': return { id: p.id, title: 'Clock out', body: sh.shift ? `${sh.shift.units}/${sh.shift.goal} done. Stand here to end your shift and see your report.` : 'No shift running.', tone: 'work' };
+        case 'buy': case 'outfit': case 'lesson': case 'course': {
+          const price = priceOf(p); const paid = g.paying[p.id] ?? 0;
+          if (locked(p)) return { id: p.id, title: p.kind === 'lesson' ? `${p.label}: ${LESSONS.find(l => l.id === p.lesson)!.title}` : p.label, body: 'Locked. Your Compass University admission is under review. You can look around, but lessons and courses open once you\'re admitted.', tone: 'lock' };
+          if (owned(p)) return { id: p.id, title: p.label, body: p.kind === 'outfit' ? 'Owned. Stand here to wear it.' : p.kind === 'lesson' ? 'Completed. Stand here to watch it again.' : 'Owned.', tone: 'good' };
+          const desc = p.kind === 'lesson' ? LESSONS.find(l => l.id === p.lesson)!.title : p.kind === 'course' ? 'Counts toward a promotion.' : ITEMS.find(i => i.id === p.item)!.desc;
+          return { id: p.id, title: `${p.kind === 'lesson' ? p.label + ': ' : ''}${p.kind === 'lesson' ? desc : p.label}`, body: `${p.kind === 'lesson' ? '' : desc + ' '}Paid ${paid}/${price}. Stay on the pad to keep paying.`, tone: 'buy', progress: paid / price };
+        }
+        case 'food': return { id: p.id, title: p.label, body: 'Stand here to eat. Up to 3 meals a day.', tone: 'good' };
+        case 'rest': return { id: p.id, title: p.label, body: 'Sit and recharge. +1 energy every 1.5 seconds, up to 24 a day from resting.', tone: 'good' };
+        case 'social': return { id: p.id, title: p.label, body: 'Sit with people (5 coins for a drink). Talking recharges you. 3 times a day.', tone: 'good' };
+        case 'gift': return { id: p.id, title: p.label, body: 'Treat someone at the table to a coffee (10 coins). +3 reputation.', tone: 'good' };
+        case 'topup': return { id: p.id, title: p.label, body: 'Test version only: +300 coins, no payment. On the platform this opens Paystack. Rank can\'t be bought.', tone: 'buy' };
+        case 'wing': { const w = WINGS.find(w => w.id === p.wing)!; return { id: p.id, title: `${w.name} · Week ${w.week}: ${w.stage}`, body: w.intro, tone: 'info' }; }
+        case 'dept': return { id: p.id, title: p.info!.title, body: p.info!.body, tone: 'info' };
+        case 'vacancies': { const c = COMPANY[p.company!]; return { id: p.id, title: 'Vacancies', lines: c.vacancies.map(v => `${v.title} · ${v.pay} coins · needs ${v.needs}`), tone: 'info' }; }
+        case 'watch': { const w = sh.watch; const c = COMPANY[p.company!]; return { id: p.id, title: 'Watch a shift', body: w ? undefined : 'Stand here to shadow a day (costs ⚡5). Notice which moments sound exciting and which sound draining.', lines: w ? c.watch.slice(0, w.idx + 1) : undefined, tone: 'info' }; }
+        case 'enter': return { id: p.id, title: p.label, body: 'Entering…', tone: 'info' };
+        case 'exit': return { id: p.id, title: 'Exit', body: 'Back to the city…', tone: 'info' };
+        default: return { id: p.id, title: p.label, tone: 'info' };
+      }
     };
 
-    const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      const g = useGame.getState(); const hud = useHud.getState();
-      const paused = !!g.panel;
-
-      // --- player movement ---
-      if (!paused) {
-        let dx = 0, dy = 0;
-        if (keys.has('arrowleft') || keys.has('a')) dx -= 1;
-        if (keys.has('arrowright') || keys.has('d')) dx += 1;
-        if (keys.has('arrowup') || keys.has('w')) dy -= 1;
-        if (keys.has('arrowdown') || keys.has('s')) dy += 1;
-        if (hud.input.jx || hud.input.jy) { dx = hud.input.jx; dy = hud.input.jy; target = null; pending = null; }
-        if (dx || dy) moveActor(player, dx, dy, dt, SPEED);
-        else if (target) {
-          const tx = target.x - player.x, ty = target.y - player.y; const d = Math.hypot(tx, ty);
-          if (pending) { const n = nearest(); if (n && n.id === pending.id) { interact(pending); } }
-          if (target && d < 4) { target = null; player.moving = false; }
-          else if (target && !moveActor(player, tx, ty, dt, SPEED)) { target = null; }
-        } else player.moving = false;
-      } else player.moving = false;
-
-      if (hud.interactRequest !== lastInteract) { lastInteract = hud.interactRequest; const n = nearest(); if (n && !paused) interact(n); }
-      const n = paused ? null : nearest();
-      hud.setNear(n ? { id: n.id, label: n.label, kind: n.kind } : null);
-
-      // --- NPCs ---
-      for (const a of npcs) {
-        const def = NPCS.find(q => q.id === a.id)!;
-        const dp = Math.hypot(player.x - a.x, player.y - a.y);
-        if (dp < 70) { a.moving = false; const dx = player.x - a.x, dy = player.y - a.y; a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); continue; }
-        if (a.wait > 0) { a.wait -= dt; a.moving = false; continue; }
-        const dx = a.tx - a.x, dy = a.ty - a.y;
-        if (Math.hypot(dx, dy) < 3 || !moveActor(a, dx, dy, dt, 40)) {
-          const ang = Math.random() * Math.PI * 2, r = Math.random() * def.radius;
-          a.tx = a.hx + Math.cos(ang) * r; a.ty = a.hy + Math.sin(ang) * r * 0.7; a.wait = 1.5 + Math.random() * 4;
+    const onPad = (p: Pad, dt: number) => {
+      const g = useGame.getState(); const c = centre(p);
+      padHold += dt; padTick += dt;
+      const once = (delay: number, f: () => void) => { if (!padFired && padHold >= delay) { padFired = true; f(); } };
+      switch (p.kind) {
+        case 'enter': once(0.3, () => switchScene(p.scene!)); break;
+        case 'exit': once(0.3, () => switchScene('city')); break;
+        case 'apply': once(0.9, () => play.hire(p.job!, fx, p)); break;
+        case 'cash': play.collectCash(p.id, fx, c.x, c.y); break;
+        case 'clockout': once(0.7, () => play.clockOut(fx, c.x, c.y)); break;
+        case 'food': once(0.6, () => play.eat(p.item!, fx, c.x, c.y)); break;
+        case 'topup': once(0.8, () => { g.addCoins(300); fx.coins(c.x, c.y, 300); fx.float('+300 coins (test)', c.x, c.y, '#16a34a'); }); break;
+        case 'board': once(0.5, () => g.setPanel({ kind: 'board' })); break;
+        case 'directory': once(0.5, () => g.setPanel({ kind: 'map' })); break;
+        case 'jobboard': once(0.5, () => g.setPanel({ kind: 'jobboard' })); break;
+        case 'trivia': once(0.5, () => g.setPanel({ kind: 'trivia' })); break;
+        case 'bus': once(0.5, () => g.setPanel({ kind: 'bus' })); break;
+        case 'vacancies': break;
+        case 'gift': once(0.6, () => {
+          g.ensureDay(); const who = ['Zainab', 'Kemi', 'Seyi'].find(n => !useGame.getState().daily.gifts.includes(n));
+          if (!who) { fx.float('Everyone has coffee today', c.x, c.y, '#6b7280'); return; }
+          if (!g.spendCoins(10)) { fx.float('Need 10 coins', c.x, c.y, '#dc2626'); return; }
+          g.addEnergy(4); useGame.setState(s => ({ reputation: Math.min(100, s.reputation + 3), daily: { ...s.daily, gifts: [...s.daily.gifts, who] } }));
+          const n = npcs.find(n => n.name === who); if (n) n.bubble = { text: 'Ah, thank you! ☕', until: performance.now() + 2500 };
+          fx.float('+3 reputation', c.x, c.y, '#be185d'); g.flag('coffee_gift');
+        }); break;
+        case 'rest': {
+          player.sitting = true; g.ensureDay();
+          if (padTick >= 1.5) { padTick = 0; const d = useGame.getState().daily; if (d.rest >= 24) { fx.float('Rested enough today', c.x, c.y, '#6b7280'); break; } if (g.energy >= g.maxEnergy()) break; g.addEnergy(1); useGame.setState(s => ({ daily: { ...s.daily, rest: s.daily.rest + 1 } })); fx.float('+⚡1', player.x, player.y, '#16a34a'); if (useGame.getState().daily.rest >= 3) g.flag('recovered'); }
+          break;
+        }
+        case 'social': {
+          g.ensureDay();
+          once(0.5, () => { const d = useGame.getState().daily; if (d.social >= 3) { fx.float('Hung out enough today', c.x, c.y, '#6b7280'); sitSession = -1; return; } if (!g.spendCoins(5)) { fx.float('Need 5 coins for a drink', c.x, c.y, '#dc2626'); sitSession = -1; return; } useGame.setState(s => ({ daily: { ...s.daily, social: s.daily.social + 1 } })); sitSession = 0; });
+          if (padFired && sitSession >= 0) { player.sitting = true; if (padTick >= 1 && sitSession < 10) { padTick = 0; sitSession++; if (g.energy < g.maxEnergy()) { g.addEnergy(1); fx.float('+⚡1', player.x, player.y, '#16a34a'); } if (sitSession === 3) { g.flag('recovered'); const n = npcs.find(n => n.sit); if (n) n.bubble = { text: ['Haha, true talk!', 'You too?!', 'Omo, that\'s funny'][Math.floor(Math.random() * 3)], until: performance.now() + 2000 }; } } }
+          break;
+        }
+        case 'buy': case 'outfit': case 'lesson': case 'course': {
+          if (locked(p)) break;
+          if (owned(p)) {
+            if (p.kind === 'outfit') once(0.6, () => { useGame.setState({ outfit: p.item!, wearing: '' }); fx.float('Wearing it', c.x, c.y); });
+            if (p.kind === 'lesson') once(0.8, () => g.setPanel({ kind: 'lesson', lessonId: p.lesson! }));
+            break;
+          }
+          if (p.kind === 'lesson' && !LESSONS.find(l => l.id === p.lesson)!.quiz) { once(0.3, () => fx.float('Coming in the next build', c.x, c.y, '#6b7280')); break; }
+          if (padHold < 0.4 || padTick < 0.07) break; padTick = 0;
+          const price = priceOf(p);
+          const before = g.paying[p.id] ?? 0;
+          const done = play.payStep(p.id, price, fx, c.x, c.y);
+          if ((g.paying[p.id] ?? 0) !== before || done) coinFx.push({ x: player.x, y: player.y, born: performance.now(), delay: 0, });
+          if (done && !padFired) {
+            padFired = true;
+            if (p.kind === 'buy' || p.kind === 'outfit') { play.grantItem(p.item!); fx.float('Yours! 🎉', c.x, c.y, '#16a34a'); }
+            else if (p.kind === 'course') { useGame.setState(s => ({ courses: [...s.courses, p.course!] })); g.addXp(60); g.toast(`Course completed: ${p.label}`, 'good'); }
+            else g.setPanel({ kind: 'lesson', lessonId: p.lesson! });
+          }
+          break;
+        }
+        case 'watch': {
+          const sh = useShift.getState(); const comp = COMPANY[p.company!];
+          once(0.8, () => { if (g.energy < 5) { fx.float('Too tired to focus', c.x, c.y, '#dc2626'); return; } g.spendEnergy(5); sh.set({ watch: { company: p.company!, idx: 0 } }); padTick = 0; });
+          const w = useShift.getState().watch;
+          if (w && padTick > 2.6 && w.idx < comp.watch.length - 1) { padTick = 0; useShift.getState().set({ watch: { ...w, idx: w.idx + 1 } }); const busy = npcs.filter(n => n.busy); const n = busy[Math.floor(Math.random() * busy.length)]; if (n) n.bubble = { text: '💬', until: performance.now() + 2400 }; if (w.idx + 1 === comp.watch.length - 1) g.flag('watched_shift'); }
+          break;
+        }
+        case 'station': {
+          const st = p.station!; const sh = useShift.getState();
+          if (sh.choice) break;
+          if (padHold < 0.3) break;
+          if (!padFired) { padFired = true; if (!play.ensureShift(st.job, fx, c.x, c.y)) { padFired = true; break; } }
+          if (!useShift.getState().shift || useShift.getState().shift!.jobId !== st.job || useShift.getState().shift!.done) break;
+          if (st.type === 'hold') { if (padTick >= 1.7) { padTick = 0; if (play.workUnit(p.id, st.job, st.task, fx, c.x, c.y)) { const n = npcs.filter(n => n.sit)[Math.floor(Math.random() * 4)]; if (n) n.bubble = { text: ['💡', '🙋', '👍', '🤔'][Math.floor(Math.random() * 4)], until: performance.now() + 1500 }; } } }
+          if (st.type === 'queue') { const q = queues[p.id]; const first = q?.[0]; if (first && first.state === 'wait' && Math.hypot(first.x - first.tx, first.y - first.ty) < 0.1 && padTick >= 1.3) { padTick = 0; if (play.workUnit(p.id, st.job, st.task, fx, c.x, c.y)) { first.state = 'out'; q.shift(); first.tx = st.spawn![0]; first.ty = st.spawn![1]; walkers.push(first); } } }
+          if (st.type === 'carry') { const cr = sh.carry; if (padTick >= 0.45 && (!cr || (cr.station === p.id && cr.n < 5))) { padTick = 0; sh.set({ carry: { kind: st.carry!, n: (cr?.n ?? 0) + 1, station: p.id } }); } }
+          if (st.type === 'route') once(0.3, () => { if (!sh.route) sh.set({ route: { station: p.id, idx: 0 } }); });
+          break;
+        }
+        case 'drop': {
+          const sh = useShift.getState(); const cr = sh.carry; if (!cr || cr.station !== p.stationId) break;
+          if (padTick >= 0.35) { padTick = 0; const st = scene.pads.find(q => q.id === p.stationId)!.station!; if (sh.choice) break; if (play.workUnit(p.stationId!, st.job, st.task, fx, c.x, c.y)) useShift.getState().set({ carry: cr.n > 1 ? { ...cr, n: cr.n - 1 } : null }); }
+          break;
         }
       }
+    };
 
-      // --- camera ---
-      const z = Math.max(0.75, Math.min(2, Math.max(vw / 1050, vh / 700)));
-      cam.z = z;
-      const viewW = vw / z, viewH = vh / z;
-      cam.x = Math.max(0, Math.min(WORLD_W - viewW, player.x - viewW / 2));
-      cam.y = Math.max(0, Math.min(WORLD_H - viewH, player.y - 20 - viewH / 2));
-      if (viewW > WORLD_W) cam.x = (WORLD_W - viewW) / 2;
-      if (viewH > WORLD_H) cam.y = (WORLD_H - viewH) / 2;
-      const view: Rect = { x: cam.x, y: cam.y, w: viewW, h: viewH };
+    /* -------------------- loop -------------------- */
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const g = useGame.getState(); const h = useHud.getState(); const sh = useShift.getState();
+      if (g.scene !== scene.id && !switching) { scene = SCENES[g.scene]; player.x = g.pos.x; player.y = g.pos.y; build(); }
+      if (h.jump) { const j = h.jump; useHud.setState({ jump: null, fade: 1 }); setTimeout(() => { player.x = j.x; player.y = j.y; target = null; useHud.setState({ fade: 0 }); }, 220); }
+      const paused = !!g.panel || switching;
 
-      // --- draw ---
-      ctx.save();
-      ctx.fillStyle = '#7fbf5b'; ctx.fillRect(0, 0, vw, vh);
-      ctx.scale(z, z); ctx.translate(-Math.round(cam.x * z) / z, -Math.round(cam.y * z) / z);
-      drawGround(ctx, view, now);
-      drawTraffic(ctx, now);
+      if (!paused) {
+        let dx = 0, dy = 0;
+        const up = keys.has('arrowup') || keys.has('w'), dn = keys.has('arrowdown') || keys.has('s'), lf = keys.has('arrowleft') || keys.has('a'), rt = keys.has('arrowright') || keys.has('d');
+        // screen-relative controls: up = (-1,-1), right = (+1,-1)
+        if (up) { dx -= 1; dy -= 1; } if (dn) { dx += 1; dy += 1; } if (lf) { dx -= 1; dy += 1; } if (rt) { dx += 1; dy -= 1; }
+        if (h.input.jx || h.input.jy) { dx = h.input.jy * 2 + h.input.jx; dy = h.input.jy * 2 - h.input.jx; target = null; }
+        if (dx || dy) { move(player, dx, dy, SPEED * dt, true); player.sitting = false; }
+        else if (target) { const tx = target.x - player.x, ty = target.y - player.y; if (Math.hypot(tx, ty) < 0.08 || !move(player, tx, ty, Math.min(SPEED * dt, Math.hypot(tx, ty)), true)) { target = null; player.moving = false; } else player.sitting = false; }
+        else player.moving = false;
+      } else player.moving = false;
 
-      // mission marker target
-      const mission = MISSIONS.find(m => !g.flags[m.flag]);
-      const missionNpc = mission?.npc;
-
-      type D = { y: number; draw: () => void };
-      const list: D[] = [];
-      const highlightDoor = n && n.kind === 'spot' && n.id.startsWith('door_') ? n.id.slice(5) : '';
-      for (const b of BUILDINGS) if (b.x < view.x + view.w + 40 && b.x + b.w > view.x - 40 && b.y - 60 < view.y + view.h && b.y + b.h > view.y) list.push({ y: b.y + b.h, draw: () => drawBuilding(ctx, b, highlightDoor === b.id) });
-      for (const p of PROPS) if (p.x > view.x - 120 && p.x < view.x + view.w + 120 && p.y > view.y - 20 && p.y < view.y + view.h + 140) list.push({ y: p.kind === 'pond' ? p.y - 40 : p.y, draw: () => drawProp(ctx, p, now) });
-      for (const a of npcs) {
-        const def = NPCS.find(q => q.id === a.id)!;
-        list.push({ y: a.y, draw: () => {
-          drawCharacter(ctx, def.look, a.x, a.y, a.dir, a.phase, a.moving, def.id);
-          nameTag(ctx, def.name, a.x, a.y - 54, '#3d1499');
-          if (missionNpc === def.id) marker(ctx, a.x, a.y - 74, now);
-        } });
+      // pads
+      const p = paused ? (padId ? scene.pads.find(q => q.id === padId) ?? null : null) : padAt(player.x, player.y);
+      if (!paused && p?.id !== padId) { padId = p?.id ?? null; padHold = 0; padFired = false; padTick = 0; sitSession = 0; if (!p) player.sitting = false; if (!p || p.kind !== 'watch') { if (sh.watch && !(p && p.kind === 'watch')) sh.set({ watch: null }); } }
+      if (!paused) {
+        if (p && !player.moving) onPad(p, dt);
+        else if (p && (p.kind === 'cash' || p.kind === 'enter' || p.kind === 'exit')) onPad(p, dt);
       }
-      list.push({ y: player.y, draw: () => {
-        drawCharacter(ctx, { ...g.look, outfit: g.outfit }, player.x, player.y, player.dir, player.phase, player.moving, 'player');
-        nameTag(ctx, g.profile.first || 'You', player.x, player.y - 54, '#f29200');
+      h.setCard(p && !paused ? cardFor(p) : null);
+
+      // route checkpoints
+      const route = useShift.getState().route;
+      if (route) { const st = scene.pads.find(q => q.id === route.station)?.station; if (st) { const [cx, cy] = st.route![route.idx]; if (Math.hypot(player.x - cx, player.y - cy) < 0.7) { if (play.workUnit(route.station, st.job, st.task, fx, cx, cy)) { const nx = route.idx + 1; useShift.getState().set({ route: nx < st.route!.length ? { ...route, idx: nx } : null }); } } } else useShift.getState().set({ route: null }); }
+
+      // npc talk prompt
+      if (h.interactRequest !== lastInteract) { lastInteract = h.interactRequest; if (!paused) talk(); }
+      const n = paused ? null : nearestNpc();
+      h.setNear(n ? { id: n.id, label: `Talk to ${n.name}`, kind: 'npc' } : null);
+      if (n?.id === 'tobi' && !g.flags.tut_walk) g.flag('tut_walk');
+
+      // NPC wandering
+      for (const a of npcs) {
+        if (a.sit || a.r === 0) { a.moving = false; continue; }
+        const dp = Math.hypot(player.x - a.x, player.y - a.y);
+        if (dp < 1.6 && a.talk) { a.moving = false; a.dir = dirFrom(player.x - a.x, player.y - a.y); continue; }
+        if (a.wait > 0) { a.wait -= dt; a.moving = false; continue; }
+        if (Math.hypot(a.tx - a.x, a.ty - a.y) < 0.05 || !move(a, a.tx - a.x, a.ty - a.y, 1.1 * dt, true)) { const ang = Math.random() * 7, r = Math.random() * a.r; a.tx = a.hx + Math.cos(ang) * r; a.ty = a.hy + Math.sin(ang) * r; a.wait = 1.5 + Math.random() * 4; }
+      }
+      // city walkers and leaving customers
+      for (let i = walkers.length - 1; i >= 0; i--) {
+        const w = walkers[i];
+        if (w.state === 'out') { if (Math.hypot(w.tx - w.x, w.ty - w.y) < 0.1) { walkers.splice(i, 1); continue; } move(w, w.tx - w.x, w.ty - w.y, Math.min(2 * dt, Math.hypot(w.tx - w.x, w.ty - w.y)), false); continue; }
+        if (w.wait > 0) { w.wait -= dt; w.moving = false; continue; }
+        if (Math.hypot(w.tx - w.x, w.ty - w.y) < 0.08) { w.tx = w.zone.x + 0.3 + Math.random() * (w.zone.w - 0.6); w.ty = w.zone.y + 0.3 + Math.random() * (w.zone.d - 0.6); w.wait = Math.random() * 3; }
+        else move(w, w.tx - w.x, w.ty - w.y, Math.min(1.5 * dt, Math.hypot(w.tx - w.x, w.ty - w.y)), false);
+      }
+      // queues: keep customers lining up at queue stations
+      for (const pad of scene.pads) {
+        const st = pad.station; if (!st || st.type !== 'queue') continue;
+        const q = queues[pad.id]; const active = sh.shift?.jobId === st.job;
+        const want = active ? 4 : 2;
+        if (q.length < want && Math.random() < dt * 0.8) q.push({ look: randLook(now + q.length), x: st.spawn![0], y: st.spawn![1], tx: 0, ty: 0, zone: { x: 0, y: 0, w: 0, d: 0 }, dir: 'nw', phase: 0, moving: false, wait: 0, state: 'wait', station: pad.id });
+        const c = centre(pad); const [qx, qy] = st.queueDir!;
+        q.forEach((w, i) => { w.tx = c.x + qx * (1.05 + i * 0.75); w.ty = c.y + qy * (1.05 + i * 0.75); const d = Math.hypot(w.tx - w.x, w.ty - w.y); if (d > 0.02) move(w, w.tx - w.x, w.ty - w.y, Math.min(1.8 * dt, d), false); else { w.moving = false; w.dir = dirFrom(c.x - w.x, c.y - w.y); } });
+      }
+
+      /* ---------- draw ---------- */
+      const z = h.zoom || 1;
+      const pxp = sx(player.x, player.y), pyp = sy(player.x, player.y) - 24;
+      const minX = sx(0, scene.h), maxX = sx(scene.w, 0), minY = sy(0, 0) - 120, maxY = sy(scene.w, scene.h);
+      const halfW = vw / 2 / z, halfH = vh / 2 / z;
+      cam.x = maxX - minX < halfW * 2 ? (minX + maxX) / 2 : Math.max(minX + halfW * 0.6, Math.min(maxX - halfW * 0.6, pxp));
+      cam.y = maxY - minY < halfH * 2 ? (minY + maxY) / 2 : Math.max(minY + halfH * 0.6, Math.min(maxY - halfH * 0.6, pyp));
+
+      const bg = ctx.createLinearGradient(0, 0, 0, vh);
+      if (scene.interior) { bg.addColorStop(0, '#3a2d52'); bg.addColorStop(1, '#1f1830'); } else { bg.addColorStop(0, '#bfe8ff'); bg.addColorStop(1, '#e8f6ff'); }
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, vw, vh);
+      ctx.save(); ctx.translate(vw / 2, vh / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y);
+      const range = tileRange(scene, cam.x - halfW, cam.y - halfH, halfW * 2, halfH * 2 + 200);
+      drawSlab(ctx, scene); drawFloor(ctx, scene, range, now); drawWalls(ctx, scene);
+      if (z > 0.75) drawZoneLabels(ctx, scene, z);
+
+      // pads
+      const shiftNow = useShift.getState();
+      for (const pad of scene.pads) {
+        let badge: string | undefined; const own = owned(pad); const lock = locked(pad);
+        if (['buy', 'outfit', 'lesson', 'course'].includes(pad.kind) && !own && !lock) { const price = priceOf(pad); const paid = g.paying[pad.id] ?? 0; badge = `🪙 ${price - paid}`; }
+        if (pad.kind === 'cash') { const n = shiftNow.cash[pad.id] ?? 0; badge = n ? `🪙 ${n}` : undefined; }
+        if (pad.kind === 'station' && shiftNow.shift?.jobId === pad.station!.job && pad.station!.type === 'carry' && shiftNow.carry?.station === pad.id) badge = `${shiftNow.carry.n}/5`;
+        const dim = pad.kind === 'station' && !play.isHired(pad.station!.job) || (pad.kind === 'drop' && shiftNow.carry?.station !== pad.stationId);
+        drawPad(ctx, pad, { active: pad.id === padId, progress: pad.id === padId && ['apply', 'clockout', 'food', 'enter', 'exit', 'gift', 'topup'].includes(pad.kind) && !padFired ? Math.min(1, padHold / (pad.kind === 'apply' ? 0.9 : 0.6)) : (['buy', 'outfit', 'lesson', 'course'].includes(pad.kind) && !own ? (g.paying[pad.id] ?? 0) / Math.max(1, priceOf(pad)) : 0), t: now, dim, badge, owned: own, locked: lock, zoom: z });
+      }
+      // route marker
+      if (route) { const st = scene.pads.find(q => q.id === route.station)?.station; if (st) { const [cx, cy] = st.route![route.idx]; const b = Math.sin(now / 200) * 3; ctx.fillStyle = 'rgba(250,204,21,0.5)'; ctx.beginPath(); ctx.ellipse(sx(cx, cy), sy(cx, cy), 22, 11, 0, 0, 7); ctx.fill(); text(ctx, '🔦', sx(cx, cy), sy(cx, cy) - 26 + b, '20px system-ui', '#000'); } }
+
+      type D = { f: Foot; draw: () => void };
+      const list: D[] = [];
+      const pt = (x: number, y: number): Foot => ({ x, y, w: 0, d: 0 });
+      for (const pr of scene.props) list.push({ f: footOf(pr), draw: () => drawProp(ctx, pr, now) });
+      for (const pad of scene.pads) if (pad.kind === 'cash') { const n = shiftNow.cash[pad.id] ?? 0; if (n) { const c = centre(pad); list.push({ f: pt(c.x, c.y), draw: () => cashStack(ctx, c.x, c.y, n) }); } }
+      const mission = MISSIONS.find(m => !g.flags[m.flag]);
+      for (const a of npcs) list.push({ f: pt(a.x, a.y), draw: () => { drawPerson(ctx, a.look, sx(a.x, a.y), sy(a.x, a.y), a.dir, a.phase, a.moving, { artKey: a.id, sitting: a.sit }); if (a.talk && z > 0.6) nameTag(ctx, a.name, sx(a.x, a.y), sy(a.x, a.y) - 60, '#3d1499'); if (a.bubble && a.bubble.until > now) bubble(ctx, a.bubble.text, sx(a.x, a.y), sy(a.x, a.y) - 76); if (mission?.npc === a.id) marker(ctx, sx(a.x, a.y), sy(a.x, a.y) - 80, now); } });
+      for (const w of walkers) list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
+      for (const q of Object.values(queues)) for (const w of q) list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
+      const carry = shiftNow.carry;
+      list.push({ f: pt(player.x, player.y), draw: () => {
+        const ppx = sx(player.x, player.y), ppy = sy(player.x, player.y);
+        ctx.fillStyle = 'rgba(250,204,21,0.9)'; ctx.beginPath(); ctx.ellipse(ppx, ppy, 13, 6.5, 0, 0, 7); ctx.fill();
+        drawPerson(ctx, { ...g.look, outfit: g.outfit }, ppx, ppy, player.dir, player.phase, player.moving, { artKey: 'player', carry: carry ? { kind: carry.kind, n: carry.n } : undefined, sitting: player.sitting });
+        nameTag(ctx, g.profile.first || 'You', ppx, ppy - 62, '#c2410c');
       } });
-      list.sort((a, b) => a.y - b.y);
+      list.sort((a, b) => depthCompare(a.f, b.f));
       for (const d of list) d.draw();
 
-      // target ring
-      if (target) { ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(target.x, target.y, 10 + Math.sin(now / 150) * 2, 5, 0, 0, 7); ctx.stroke(); }
-      // place marker for mission or chosen waypoint
-      const wp = hud.waypoint;
-      if (wp) marker(ctx, wp.x, wp.y - 40, now, '#0ba4db');
+      // waypoint marker (tutorial / "show me the way")
+      const wp = h.waypoint;
+      const wpHere = wp && (!wp.scene || wp.scene === scene.id);
+      if (wpHere) { marker(ctx, sx(wp!.x, wp!.y), sy(wp!.x, wp!.y) - 30, now, '#0ba4db'); if (Math.hypot(wp!.x - player.x, wp!.y - player.y) < 1.2) h.setWaypoint(null); }
+      // mission place marker on the city door
+      if (scene.id === 'city' && mission?.place) { const door = scene.pads.find(p => p.id === 'door_' + mission.place); if (door) { const c = centre(door); marker(ctx, sx(c.x, c.y), sy(c.x, c.y) - 34, now); } }
+      // overview labels when zoomed out
+      if (z < 0.8 && scene.id === 'city') for (const pr of scene.props) if (pr.building) { const c = { x: pr.x + pr.w! / 2, y: pr.y + pr.d! / 2 }; const lx = sx(c.x, c.y), ly = sy(c.x, c.y) - pr.h! - 30; ctx.font = `800 ${14 / z}px Figtree, system-ui`; const tw = ctx.measureText(pr.building.name).width + 20 / z; ctx.fillStyle = 'rgba(30,20,50,0.8)'; ctx.beginPath(); ctx.roundRect(lx - tw / 2, ly - 12 / z, tw, 24 / z, 12 / z); ctx.fill(); text(ctx, pr.building.name, lx, ly, `800 ${14 / z}px Figtree, system-ui`, '#fff'); }
+      // floaters
+      for (let i = floaters.length - 1; i >= 0; i--) { const f = floaters[i]; const age = (now - f.born) / 1000; if (age > 1.6) { floaters.splice(i, 1); continue; } ctx.globalAlpha = Math.min(1, 2 - age * 1.2); text(ctx, f.text, sx(f.x, f.y), sy(f.x, f.y) - 70 - age * 26, '800 13px Figtree, system-ui', f.color, 'center', '#fff'); ctx.globalAlpha = 1; }
       ctx.restore();
 
-      // off-screen waypoint arrow
-      if (wp) {
-        const sx = (wp.x - cam.x) * z, sy = (wp.y - cam.y) * z;
-        if (sx < 0 || sy < 0 || sx > vw || sy > vh) edgeArrow(ctx, sx, sy, vw, vh, wp.label);
-        if (Math.hypot(wp.x - player.x, wp.y - player.y) < 60) hud.setWaypoint(null);
+      // off-screen waypoint arrow + coins flying to the HUD
+      if (wp && wpHere) { const ex = (sx(wp.x, wp.y) - cam.x) * z + vw / 2, ey = (sy(wp.x, wp.y) - cam.y) * z + vh / 2; if (ex < 0 || ey < 0 || ex > vw || ey > vh) edgeArrow(ctx, ex, ey, vw, vh, wp.label); }
+      else if (wp && wp.scene && wp.scene !== scene.id && scene.id !== 'city') { /* inside another building: the tutorial card explains */ }
+      const coinEl = document.querySelector('[data-tour="coins"]')?.getBoundingClientRect();
+      for (let i = coinFx.length - 1; i >= 0; i--) {
+        const c = coinFx[i]; const age = (now - c.born - c.delay) / 600; if (age < 0) continue; if (age >= 1) { coinFx.splice(i, 1); continue; }
+        const fx0 = (sx(c.x, c.y) - cam.x) * z + vw / 2, fy0 = (sy(c.x, c.y) - 30 - cam.y) * z + vh / 2;
+        const tx = coinEl ? coinEl.left + 16 : vw - 60, ty = coinEl ? coinEl.top + coinEl.height / 2 : 30;
+        const e = age * age; const x = fx0 + (tx - fx0) * e, y = fy0 + (ty - fy0) * e - Math.sin(age * Math.PI) * 60;
+        ctx.fillStyle = '#f2c94c'; ctx.strokeStyle = '#b07a00'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke();
       }
 
-      // persist position every 2s
-      if (now > saveAt) { saveAt = now + 2000; useGame.setState({ pos: { x: Math.round(player.x), y: Math.round(player.y) } }); g.tick(); }
+      if (now > saveAt) { saveAt = now + 2000; if (!switching) useGame.setState({ pos: { x: +player.x.toFixed(2), y: +player.y.toFixed(2) } }); g.tick(); }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
 
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('arena:teleport', onTeleport);
-      window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
-      canvas.removeEventListener('pointerdown', onPointer);
-      useGame.setState({ pos: { x: Math.round(player.x), y: Math.round(player.y) } });
+      cancelAnimationFrame(raf); ro.disconnect();
+      window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur); window.removeEventListener('arena:teleport', onTeleport);
+      canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp); canvas.removeEventListener('wheel', onWheel);
+      if (!switching) useGame.setState({ pos: { x: +player.x.toFixed(2), y: +player.y.toFixed(2) } });
     };
   }, []);
 
   return <canvas ref={ref} className="world-canvas" aria-label="Career Arena world" />;
 }
 
-function nameTag(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
-  ctx.font = '700 10px "Trebuchet MS", system-ui, sans-serif';
-  const w = ctx.measureText(text).width + 10;
-  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 8, w, 15, 7); ctx.fill();
-  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y);
+function cashStack(ctx: CanvasRenderingContext2D, x: number, y: number, n: number) {
+  const cx = sx(x, y), cy = sy(x, y); const k = Math.min(12, Math.ceil(n / 8));
+  for (let i = 0; i < k; i++) { const ox = ((i % 3) - 1) * 9, oy = (Math.floor(i / 3) % 2) * 5 - (Math.floor(i / 6)) * 7; ctx.fillStyle = '#1f9d63'; ctx.fillRect(cx + ox - 7, cy + oy - 6, 14, 6); ctx.fillStyle = '#4ade80'; ctx.fillRect(cx + ox - 7, cy + oy - 9, 14, 4); ctx.strokeStyle = 'rgba(0,60,20,0.4)'; ctx.strokeRect(cx + ox - 7, cy + oy - 9, 14, 9); }
+}
+function nameTag(ctx: CanvasRenderingContext2D, t: string, x: number, y: number, color: string) {
+  ctx.font = '800 10px Figtree, system-ui'; const w = ctx.measureText(t).width + 10;
+  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 7.5, w, 15, 7); ctx.fill();
+  text(ctx, t, x, y, '800 10px Figtree, system-ui', color);
+}
+function bubble(ctx: CanvasRenderingContext2D, t: string, x: number, y: number) {
+  ctx.font = '700 12px Figtree, system-ui'; const w = Math.max(28, ctx.measureText(t).width + 16);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 13, w, 24, 12); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 5, y + 10); ctx.lineTo(x, y + 17); ctx.lineTo(x + 5, y + 10); ctx.fill();
+  text(ctx, t, x, y - 1, '700 12px Figtree, system-ui', '#2a1838');
 }
 function marker(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, color = '#f29200') {
-  const b = Math.sin(t / 220) * 3;
-  ctx.fillStyle = color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(x, y + 10 + b); ctx.lineTo(x - 9, y - 4 + b); ctx.arc(x, y - 6 + b, 9, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.font = '900 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', x, y - 6 + b);
+  const b = Math.sin(t / 220) * 4;
+  ctx.fillStyle = color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(x, y + 12 + b); ctx.lineTo(x - 10, y - 3 + b); ctx.arc(x, y - 6 + b, 10, Math.PI * 0.85, Math.PI * 0.15); ctx.closePath(); ctx.fill(); ctx.stroke();
+  text(ctx, '!', x, y - 6 + b, '900 13px Figtree, system-ui', '#fff');
 }
-function edgeArrow(ctx: CanvasRenderingContext2D, sx: number, sy: number, vw: number, vh: number, label: string) {
-  const cx = vw / 2, cy = vh / 2; const ang = Math.atan2(sy - cy, sx - cx);
-  const m = 46; const ex = Math.max(m, Math.min(vw - m, sx)), ey = Math.max(m + 70, Math.min(vh - m - 40, sy));
-  ctx.save(); ctx.translate(ex, ey);
-  ctx.fillStyle = 'rgba(11,164,219,0.95)'; ctx.beginPath(); ctx.arc(0, 0, 18, 0, 7); ctx.fill();
-  ctx.rotate(ang); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-5, -7); ctx.lineTo(-5, 7); ctx.closePath(); ctx.fill();
-  ctx.restore();
-  ctx.font = '700 11px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 3;
-  ctx.strokeText(label, ex, ey + 30); ctx.fillText(label, ex, ey + 30);
+function edgeArrow(ctx: CanvasRenderingContext2D, ex0: number, ey0: number, vw: number, vh: number, label: string) {
+  const ang = Math.atan2(ey0 - vh / 2, ex0 - vw / 2); const m = 50;
+  const ex = Math.max(m, Math.min(vw - m, ex0)), ey = Math.max(m + 90, Math.min(vh - m - 60, ey0));
+  ctx.save(); ctx.translate(ex, ey); ctx.fillStyle = 'rgba(11,164,219,0.95)'; ctx.beginPath(); ctx.arc(0, 0, 19, 0, 7); ctx.fill(); ctx.rotate(ang); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-5, -7); ctx.lineTo(-5, 7); ctx.closePath(); ctx.fill(); ctx.restore();
+  text(ctx, label, ex, ey + 31, '800 11px Figtree, system-ui', '#fff', 'center', 'rgba(0,0,0,0.55)');
 }

@@ -1,11 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Look } from '../game/types';
-import { drawPortrait } from '../game/engine/character';
+import { drawPortraitIso, drawFullIso } from '../game/iso/person';
 import { useGame } from '../game/store';
 
 export function Portrait({ look, size = 56, artKey }: { look: Look; size?: number; artKey?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { if (ref.current) drawPortrait(ref.current, look, artKey); }, [look.skin, look.hair, look.hairColor, look.outfit, look.body, artKey]);
+  useEffect(() => { if (ref.current) drawPortraitIso(ref.current, look, artKey); }, [look.skin, look.hair, look.hairColor, look.outfit, look.body, artKey]);
   return <canvas ref={ref} width={128} height={128} style={{ width: size, height: size }} className="portrait" />;
 }
 
@@ -37,3 +37,9 @@ export const Coin = ({ n }: { n: number }) => <span className="coin-amt"><i clas
 export const Bolt = ({ n }: { n: number }) => <span className="bolt-amt">⚡{n}</span>;
 
 export function Lock({ children }: { children: ReactNode }) { return <div className="lock-note"><span aria-hidden>🔒</span><div>{children}</div></div>; }
+
+export function FullBody({ look, height = 220 }: { look: Look; height?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { if (ref.current) drawFullIso(ref.current, look); }, [look.skin, look.hair, look.hairColor, look.outfit, look.body]);
+  return <canvas ref={ref} width={Math.round(height * 0.8)} height={height} style={{ width: height * 0.8 / 1, height }} />;
+}

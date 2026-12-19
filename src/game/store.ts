@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Look, Profile, TypeId, PlaceId } from './types';
 import { MISSIONS, SIDE, RANKS } from './data/missions';
-import { SPAWN } from './data/world';
+import { CITY } from './scenes/city';
+import type { SceneId } from './scenes/types';
 import { STREAK_COINS } from './data/shop';
 
 export type Panel =
@@ -11,6 +12,7 @@ export type Panel =
   | { kind: 'rest'; spot: string } | { kind: 'trivia' } | { kind: 'bus' }
   | { kind: 'npc'; id: string }
   | { kind: 'job'; jobId: string }
+  | { kind: 'report' } | { kind: 'lesson'; lessonId: string } | { kind: 'vacancies'; company: 'bank' | 'tech' }
   | { kind: 'phone' } | { kind: 'missions' } | { kind: 'map' } | { kind: 'checkin' } | { kind: 'settings' } | { kind: 'profile' }
   | null;
 
@@ -31,7 +33,7 @@ export interface State {
   inventory: string[]; phoneNumber: string; contacts: string[]; messages: Message[]; unread: number;
   flags: Record<string, boolean>; shifts: Record<string, number>; lastReport: Record<string, { spent: number; perf: number; pay: number }>;
   lessons: string[]; courses: string[]; admittedPreview: boolean; previewSpeed: number;
-  pos: { x: number; y: number };
+  pos: { x: number; y: number }; scene: SceneId; paying: Record<string, number>; tutorial: number; wearing: string;
   panel: Panel; toasts: Toast[]; nearbyChat: Message[];
   // actions
   setPanel: (p: Panel) => void;
@@ -65,7 +67,8 @@ const initial = () => ({
   inventory: [] as string[], phoneNumber: '', contacts: [] as string[], messages: [] as Message[], unread: 0,
   flags: {} as Record<string, boolean>, shifts: {} as Record<string, number>, lastReport: {} as State['lastReport'],
   lessons: [] as string[], courses: [] as string[], admittedPreview: false, previewSpeed: 1,
-  pos: { ...SPAWN }, panel: null as Panel, toasts: [] as Toast[], nearbyChat: [] as Message[],
+  pos: { ...CITY.spawn }, scene: 'city' as SceneId, paying: {} as Record<string, number>, tutorial: 0, wearing: '',
+  panel: null as Panel, toasts: [] as Toast[], nearbyChat: [] as Message[],
 });
 
 let toastId = 1;
@@ -115,9 +118,9 @@ export const useGame = create<State>()(persist((set, get) => ({
   },
   message: m => set(s => ({ messages: [...s.messages, { ...m, t: Date.now() }].slice(-80), unread: s.unread + (m.mine ? 0 : 1) })),
   say: m => set(s => ({ nearbyChat: [...s.nearbyChat, { ...m, t: Date.now() }].slice(-30) })),
-  reset: () => { localStorage.removeItem('career-arena:v1'); set({ ...initial(), lastTick: Date.now() }); },
+  reset: () => { localStorage.removeItem('career-arena:v2'); set({ ...initial(), lastTick: Date.now() }); },
 }), {
-  name: 'career-arena:v1',
+  name: 'career-arena:v2',
   partialize: s => { const { panel, toasts, nearbyChat, ...rest } = s; void panel; void toasts; void nearbyChat; return rest as unknown as State; },
 }));
 

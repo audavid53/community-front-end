@@ -3,7 +3,7 @@ import { useGame, readOnboarding } from '../game/store';
 import type { Look, TypeId } from '../game/types';
 import { SKIN_TONES, HAIR_COLORS, HAIR_STYLES, OUTFITS } from '../game/data/looks';
 import { CAREER_TYPES, typeById } from '../game/data/careerTypes';
-import { Portrait } from './common';
+import { FullBody } from './common';
 
 type Step = 'welcome' | 'look' | 'main' | 'shadow' | 'prologue';
 
@@ -43,7 +43,7 @@ export default function Entry() {
           <>
             <p className="eyebrow">Career Arena · test version</p>
             <h1>{ob?.first ? `Welcome, ${ob.first}.` : 'Welcome to the Career Arena.'}</h1>
-            <p className="lead">{ob ? 'Your application to Compass University is in. While it\'s under review you can explore the city, take an entry-level job, earn coins and work towards your first phone.' : 'A 2D open world where you find out what kind of work gives you energy, before you choose a course or a career.'}</p>
+            <p className="lead">{ob ? 'Your application to Compass University is in. While it\'s under review you can explore the city, take an entry-level job, earn coins and work towards your first phone.' : 'An open world where you find out what kind of work gives you energy, before you choose a course or a career.'}</p>
             {ob ? (
               <div className="admission-chip"><span className="dot" /> Admission: under review</div>
             ) : (
@@ -59,7 +59,7 @@ export default function Entry() {
         {step === 'look' && (
           <div className="creator">
             <div className="creator-preview">
-              <div className="preview-stage"><Portrait look={look} size={168} /></div>
+              <div className="preview-stage"><FullBody look={look} height={210} /></div>
               <label className="field">Name in the Arena<input value={first} maxLength={18} onChange={e => setFirst(e.target.value)} placeholder="Your first name" /></label>
             </div>
             <div className="creator-opts">
