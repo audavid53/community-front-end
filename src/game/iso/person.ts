@@ -1,6 +1,7 @@
 import type { Look } from '../types';
 import { SKIN_TONES, HAIR_COLORS, HAIR_STYLES, outfitById } from '../data/looks';
-import type { IsoDir } from './iso';
+import { dir4, type IsoDir } from './iso';
+import { drawSpritePerson, fpsOf, type Anim } from './sprites';
 import { shade } from './draw';
 import { art } from '../engine/assets';
 
@@ -16,7 +17,16 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
 }
 
-export function drawPerson(ctx: CanvasRenderingContext2D, look: Look, px: number, py: number, dir: IsoDir, phase: number, moving: boolean, opts: { artKey?: string; carry?: { kind: CarryKind; n: number }; scale?: number; sitting?: boolean } = {}) {
+export interface PersonOpts { artKey?: string; carry?: { kind: CarryKind; n: number }; scale?: number; sitting?: boolean; anim?: Anim; t?: number }
+export function drawPerson(ctx: CanvasRenderingContext2D, look: Look, px: number, py: number, dir8: IsoDir, phase: number, moving: boolean, opts: PersonOpts = {}) {
+  // layered sprites from the 3D blockout
+  const carrying = !!opts.carry?.n;
+  const anim: Anim = opts.anim ?? (moving ? (carrying ? 'carry' : 'walk') : opts.sitting ? 'sit' : carrying ? 'carryidle' : 'idle');
+  const walking = anim === 'walk' || anim === 'carry';
+  const t = opts.t ?? performance.now() / 1000;
+  const frame = walking ? (phase / (Math.PI * 2)) * 8 : t * fpsOf(anim) + (px * 0.013);
+  if (drawSpritePerson(ctx, look, px, py, dir8, anim, frame, opts.scale ?? 1)) return;
+  const dir = dir4(dir8);
   const sheet = opts.artKey ? art('char.' + opts.artKey) : undefined;
   if (sheet?.naturalWidth === 1200 && sheet.naturalHeight === 1500 && !opts.sitting && !opts.carry?.n) {
     const row = dir === 'se' || dir === 'sw' ? 1 : 3;

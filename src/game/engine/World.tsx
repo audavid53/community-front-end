@@ -7,6 +7,7 @@ import { CITY } from '../scenes/city';
 import { sx, sy, toWorld, dirFrom, depthCompare, type Foot, type IsoDir } from '../iso/iso';
 import { drawSlab, drawFloor, drawWalls, drawInteriorArt, drawProp, drawPad, drawZoneLabels, footOf, tileRange } from '../iso/scene-render';
 import { drawPerson, type CarryKind } from '../iso/person';
+import type { Anim } from '../iso/sprites';
 import { text } from '../iso/draw';
 import { npcDef, isTalkable } from '../data/npcs';
 import { MISSIONS } from '../data/missions';
@@ -43,6 +44,7 @@ export default function World() {
     let solids = solidsFor(scene);
     const start = useGame.getState().pos;
     const player: Actor & { sitting: boolean } = { x: start.x, y: start.y, dir: 'se', phase: 0, moving: false, sitting: false };
+    let playerAnim: Anim | undefined; let cheerUntil = 0;
     let npcs: Npc[] = [], walkers: Walker[] = [], queues: Record<string, Walker[]> = {};
     const floaters: Floater[] = []; const coinFx: CoinFx[] = [];
     const keys = new Set<string>();
@@ -313,6 +315,13 @@ export default function World() {
         else if (p && (p.kind === 'cash' || p.kind === 'enter' || p.kind === 'exit')) onPad(p, dt);
       }
       h.setCard(p && !paused ? cardFor(p) : null);
+      // what the player's body is doing (picks the sprite animation)
+      {
+        const res = useShift.getState().choice?.result;
+        if (res && res.stars === 3) cheerUntil = Math.max(cheerUntil, now + 1800);
+        const working = !!p && !player.moving && (p.kind === 'station' || p.kind === 'drop') && padTick > 0;
+        playerAnim = cheerUntil > now ? 'cheer' : player.moving ? undefined : player.sitting ? (p?.kind === 'lesson' || p?.kind === 'course' ? 'sitwork' : 'sit') : working ? 'work' : p?.kind === 'buy' || p?.kind === 'topup' ? 'phone' : g.energy <= Math.max(3, g.maxEnergy() * 0.15) ? 'tired' : undefined;
+      }
 
       // route checkpoints
       const route = useShift.getState().route;
@@ -412,15 +421,15 @@ export default function World() {
       for (const pr of scene.props) list.push({ f: footOf(pr), draw: () => drawProp(ctx, pr, now) });
       for (const pad of scene.pads) if (pad.kind === 'cash') { const n = shiftNow.cash[pad.id] ?? 0; if (n) { const c = centre(pad); list.push({ f: pt(c.x, c.y), draw: () => cashStack(ctx, c.x, c.y, n) }); } }
       const mission = MISSIONS.find(m => !g.flags[m.flag]);
-      for (const a of npcs) list.push({ f: pt(a.x, a.y), draw: () => { drawPerson(ctx, a.look, sx(a.x, a.y), sy(a.x, a.y), a.dir, a.phase, a.moving, { artKey: a.id, sitting: a.sit }); if (a.talk && z > 0.6) nameTag(ctx, a.name, sx(a.x, a.y), sy(a.x, a.y) - 60, '#3d1499'); if (a.bubble && a.bubble.until > now) bubble(ctx, a.bubble.text, sx(a.x, a.y), sy(a.x, a.y) - 76); if (mission?.npc === a.id) marker(ctx, sx(a.x, a.y), sy(a.x, a.y) - 80, now); } });
+      for (const a of npcs) list.push({ f: pt(a.x, a.y), draw: () => { drawPerson(ctx, a.look, sx(a.x, a.y), sy(a.x, a.y), a.dir, a.phase, a.moving, { artKey: a.id, sitting: a.sit, anim: a.moving ? undefined : a.sit ? (a.busy ? 'sitwork' : 'sit') : a.bubble && a.bubble.until > now ? 'talk' : undefined }); if (a.talk && z > 0.6) nameTag(ctx, a.name, sx(a.x, a.y), sy(a.x, a.y) - 60, '#3d1499'); if (a.bubble && a.bubble.until > now) bubble(ctx, a.bubble.text, sx(a.x, a.y), sy(a.x, a.y) - 76); if (mission?.npc === a.id) marker(ctx, sx(a.x, a.y), sy(a.x, a.y) - 80, now); } });
       for (const w of walkers) list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
       for (const q of Object.values(queues)) for (const w of q) list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
-      if (askWalker) { const w = askWalker; list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) }); }
+      if (askWalker) { const w = askWalker; list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving, { anim: !w.moving && askReady ? 'talk' : undefined }) }); }
       const carry = shiftNow.carry;
       list.push({ f: pt(player.x, player.y), draw: () => {
         const ppx = sx(player.x, player.y), ppy = sy(player.x, player.y);
         ctx.fillStyle = 'rgba(250,204,21,0.9)'; ctx.beginPath(); ctx.ellipse(ppx, ppy, 13, 6.5, 0, 0, 7); ctx.fill();
-        drawPerson(ctx, { ...g.look, outfit: g.outfit }, ppx, ppy, player.dir, player.phase, player.moving, { artKey: 'player', carry: carry ? { kind: carry.kind, n: carry.n } : undefined, sitting: player.sitting });
+        drawPerson(ctx, { ...g.look, outfit: g.outfit }, ppx, ppy, player.dir, player.phase, player.moving, { artKey: 'player', carry: carry ? { kind: carry.kind, n: carry.n } : undefined, sitting: player.sitting, anim: player.moving ? undefined : playerAnim });
         nameTag(ctx, g.profile.first || 'You', ppx, ppy - 62, '#c2410c');
       } });
       list.sort((a, b) => depthCompare(a.f, b.f));

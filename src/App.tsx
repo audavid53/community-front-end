@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useGame, readOnboarding } from './game/store';
 import { loadManifest } from './game/engine/assets';
+import { loadPeople } from './game/iso/sprites';
 import World from './game/engine/World';
 import Entry from './ui/Entry';
 import Hud from './ui/Hud';
@@ -16,7 +17,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    loadManifest().finally(() => setReady(true));
+    Promise.all([loadManifest(), loadPeople()]).finally(() => setReady(true));
     // Coming back from the onboarding: refresh the profile (name, age group, admission status).
     const params = new URLSearchParams(location.search);
     if (params.get('from') === 'onboarding') {

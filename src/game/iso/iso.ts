@@ -7,10 +7,18 @@ export const sx = (x: number, y: number) => (x - y) * (TW / 2);
 export const sy = (x: number, y: number) => (x + y) * (TH / 2);
 export const toWorld = (px: number, py: number) => ({ x: py / TH + px / TW, y: py / TH - px / TW });
 
-export type IsoDir = 'se' | 'sw' | 'ne' | 'nw';
+/** Eight screen directions. se = +x, sw = +y, ne = -y, nw = -x; s/e/n/w are the diagonals between. */
+export type IsoDir = 's' | 'se' | 'e' | 'ne' | 'n' | 'nw' | 'w' | 'sw';
+const DIR8: IsoDir[] = ['se', 's', 'sw', 'w', 'nw', 'n', 'ne', 'e'];
 export function dirFrom(dx: number, dy: number): IsoDir {
-  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'se' : 'nw';
-  return dy >= 0 ? 'sw' : 'ne';
+  // angle in tile space: 0 = +x (se), 90 = +y (sw)
+  const a = Math.atan2(dy, dx);
+  const i = Math.round(a / (Math.PI / 4));
+  return DIR8[(i + 8) % 8];
+}
+/** Nearest of the four axis directions (for the procedural fallback art). */
+export function dir4(d: IsoDir): 'se' | 'sw' | 'ne' | 'nw' {
+  return d === 's' ? 'se' : d === 'e' ? 'ne' : d === 'n' ? 'nw' : d === 'w' ? 'sw' : d;
 }
 
 /** Footprint used for depth sorting. Points are zero-size footprints. */

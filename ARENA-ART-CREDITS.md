@@ -14,3 +14,8 @@ the handoff's `reference-only/` directory contains extracted SoWork animation ar
 and metadata for study, separately from the production assets. Those references
 are not covered by Kenney's CC0 licence. Company names (Paystack, Flutterwave, Moniepoint, Andela) appear as
 text only, with no logos.
+
+## 3D blockout models (CC0 1.0)
+- Quaternius (quaternius.com): modular animated characters used as the shared base body.
+- Kenney (kenney.nl): Furniture Kit, City Kit (Commercial), City Builder starter kit, Food Kit, Car Kit, Nature Kit.
+  Taken from the CC0 copies in @netforge/asset-library-files and github.com/KenneyNL starter kits.
