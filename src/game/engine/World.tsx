@@ -3,11 +3,13 @@ import { useGame } from '../store';
 import { useHud } from '../hud';
 import { useShift } from '../shift';
 import { SCENES, type Scene, type Pad, type SceneId } from '../scenes';
+import type { Prop } from '../scenes/types';
 import { CITY } from '../scenes/city';
 import { sx, sy, toWorld, dirFrom, depthCompare, type Foot, type IsoDir } from '../iso/iso';
 import { drawSlab, drawFloor, drawWalls, drawInteriorArt, drawProp, drawPad, drawZoneLabels, footOf, tileRange } from '../iso/scene-render';
 import { drawPerson, type CarryKind } from '../iso/person';
 import type { Anim } from '../iso/sprites';
+import { sfx, type Surface } from '../sfx';
 import { text } from '../iso/draw';
 import { npcDef, isTalkable } from '../data/npcs';
 import { MISSIONS } from '../data/missions';
@@ -25,7 +27,7 @@ interface Actor { x: number; y: number; dir: IsoDir; phase: number; moving: bool
 interface Npc extends Actor { id: string; look: Look; name: string; hx: number; hy: number; tx: number; ty: number; r: number; wait: number; sit: boolean; busy: boolean; talk: boolean; bubble?: { text: string; until: number } }
 interface Walker extends Actor { look: Look; tx: number; ty: number; zone: { x: number; y: number; w: number; d: number }; wait: number; state?: 'in' | 'wait' | 'out'; station?: string; carry?: CarryKind }
 interface Floater { x: number; y: number; text: string; color: string; born: number }
-interface CoinFx { x: number; y: number; born: number; delay: number }
+interface CoinFx { x: number; y: number; born: number; delay: number; bx: number; by: number; i: number }
 
 const randLook = (seed: number): Look => { const h = Math.floor(Math.abs(Math.sin(seed * 999.7) * 1e6)); const outs = ['tee_purple', 'tee_green', 'hoodie', 'kaftan', 'ankara', 'blazer', 'agbada']; return { skin: 1 + (h % 5), hair: (h >> 3) % 8, hairColor: (h >> 6) % 3, outfit: outs[(h >> 9) % outs.length], body: (h >> 12) % 2 ? 'a' : 'b' }; };
 
@@ -51,6 +53,9 @@ export default function World() {
     let target: { x: number; y: number } | null = null;
     let padId: string | null = null, padHold = 0, padFired = false, padTick = 0;
     let cam = { x: 0, y: 0 };
+    const SURF: Record<string, Surface> = { city: 'stone', cafe: 'wood', school: 'tile', mall: 'tile', university: 'tile', bank: 'tile', tech: 'wood' };
+    let surface: Surface = SURF[scene.id] ?? 'stone';
+    let moodAt = 0;
     let raf = 0, last = performance.now(), saveAt = 0, lastInteract = useHud.getState().interactRequest;
     let vw = 0, vh = 0; let switching = false; let sitSession = 0;
     const pointers = new Map<number, { x: number; y: number; sx: number; sy: number }>(); let pinch0 = 0, zoom0 = 1;
@@ -61,7 +66,7 @@ export default function World() {
 
     const fx: play.Fx = {
       float: (t, x, y, color = '#3d1499') => { if (floaters.some(f => f.text === t && performance.now() - f.born < 900)) return; floaters.push({ x, y, text: t, color, born: performance.now() }); },
-      coins: (x, y, n) => { const k = Math.min(12, Math.max(3, Math.round(n / 10))); for (let i = 0; i < k; i++) coinFx.push({ x, y, born: performance.now(), delay: i * 45 }); },
+      coins: (x, y, n) => { const k = Math.min(12, Math.max(3, Math.round(n / 10))); for (let i = 0; i < k; i++) { const a = Math.random() * Math.PI * 2, r = 18 + Math.random() * 26; coinFx.push({ x, y, born: performance.now(), delay: 260 + i * 55, bx: Math.cos(a) * r, by: Math.sin(a) * r * 0.6 - 10, i }); } sfx.pop(); },
     };
 
     const build = () => {
@@ -89,7 +94,7 @@ export default function World() {
       const mx = (dx / len) * dist, my = (dy / len) * dist; let ok = false;
       if (!collide || !blocked(a.x + mx, a.y)) { a.x += mx; ok = true; }
       if (!collide || !blocked(a.x, a.y + my)) { a.y += my; ok = true; }
-      a.dir = dirFrom(dx, dy); a.moving = ok; if (ok) a.phase += dist * 4.2;
+      a.dir = dirFrom(dx, dy); a.moving = ok; if (ok) { a.phase += dist * 4.2; if (a === player) sfx.step(surface); }
       return ok;
     };
 
@@ -98,7 +103,7 @@ export default function World() {
       useHud.setState({ fade: 1 });
       setTimeout(() => {
         const from = scene.id;
-        scene = SCENES[to];
+        scene = SCENES[to]; surface = SURF[scene.id] ?? 'stone'; sfx.door();
         let p = pos ?? scene.spawn;
         if (to === 'city' && from !== 'city') {
           const door = CITY.pads.find(d => d.id === 'door_' + from)!; const b = CITY.props.find(q => q.building?.scene === from)!.building!;
@@ -139,6 +144,14 @@ export default function World() {
     };
     const onKeyUp = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
     const onBlur = () => keys.clear();
+    // tapped building: outline + buttons around it (DOM menu positioned each frame)
+    let picked: Prop | null = null;
+    const silhouette = (pr: Prop): [number, number][] => { const x = pr.x, y = pr.y, w = pr.w!, d = pr.d!, h = pr.h!; return [[sx(x, y + d), sy(x, y + d) - h], [sx(x, y), sy(x, y) - h], [sx(x + w, y), sy(x + w, y) - h], [sx(x + w, y), sy(x + w, y)], [sx(x + w, y + d), sy(x + w, y + d)], [sx(x, y + d), sy(x, y + d)]]; };
+    const inPoly = (px: number, py: number, poly: [number, number][]) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    const pickBuilding = (cx: number, cy: number) => { const r = canvas.getBoundingClientRect(); const z = useHud.getState().zoom; const px = (cx - r.left - vw / 2) / z + cam.x, py = (cy - r.top - vh / 2) / z + cam.y; const hits = scene.props.filter(pr => pr.building && inPoly(px, py, silhouette(pr))); hits.sort((a, b) => (b.x + b.y) - (a.x + a.y)); return hits[0] ?? null; };
+    const setPicked = (pr: Prop | null) => { picked = pr; const b = pr?.building; useHud.setState({ tapMenu: b ? { name: b.name, scene: b.scene, inside: SCENES[b.scene as SceneId]?.areas.map(a => a.icon + ' ' + a.name) ?? [] } : null }); if (pr) sfx.open(); };
+    const onTapMenu = (e: Event) => { const act = (e as CustomEvent<string>).detail; if (act === 'go' && picked) { const door = scene.pads.find(p => p.kind === 'enter' && p.scene === picked!.building!.scene); if (door) target = centre(door); } setPicked(null); };
+    window.addEventListener('arena:tapmenu', onTapMenu);
     const screenToWorld = (cx: number, cy: number) => { const r = canvas.getBoundingClientRect(); const z = useHud.getState().zoom; const px = (cx - r.left - vw / 2) / z + cam.x, py = (cy - r.top - vh / 2) / z + cam.y; return toWorld(px, py); };
     const onDown = (e: PointerEvent) => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }); if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = useHud.getState().zoom; } };
     const onMove = (e: PointerEvent) => { const p = pointers.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY; if (pointers.size === 2 && pinch0) { const [a, b] = [...pointers.values()]; useHud.getState().setZoom(zoom0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch0); } };
@@ -151,6 +164,8 @@ export default function World() {
       if (ap && chq && !chq.open && chq.src !== 'board' && askReady && Math.hypot(ap.x - w.x, ap.y - w.y) < 1.4) { play.openChoice(); return; }
       const npc = npcs.find(n => n.talk && Math.hypot(n.x - w.x, n.y - w.y) < 0.7);
       if (npc && Math.hypot(npc.x - player.x, npc.y - player.y) < 1.4) { talk(); return; }
+      if (!npc && scene.id === 'city') { const b = pickBuilding(e.clientX, e.clientY); if (b) { setPicked(b === picked ? null : b); return; } }
+      if (picked) { setPicked(null); }
       target = npc ? { x: npc.x + 0.6, y: npc.y + 0.6 } : w;
     };
     const onWheel = (e: WheelEvent) => { e.preventDefault(); const h = useHud.getState(); h.setZoom(h.zoom * Math.exp(-e.deltaY * 0.0015)); };
@@ -252,7 +267,7 @@ export default function World() {
           const price = priceOf(p);
           const before = g.paying[p.id] ?? 0;
           const done = play.payStep(p.id, price, fx, c.x, c.y);
-          if ((g.paying[p.id] ?? 0) !== before || done) coinFx.push({ x: player.x, y: player.y, born: performance.now(), delay: 0, });
+          if ((g.paying[p.id] ?? 0) !== before || done) coinFx.push({ x: player.x, y: player.y, born: performance.now() - 260, delay: 0, bx: 0, by: 0, i: 0 });
           if (done && !padFired) {
             padFired = true;
             if (p.kind === 'buy' || p.kind === 'outfit') { play.grantItem(p.item!); fx.float('Yours! 🎉', c.x, c.y, '#16a34a'); }
@@ -292,7 +307,7 @@ export default function World() {
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       const g = useGame.getState(); const h = useHud.getState(); const sh = useShift.getState();
-      if (g.scene !== scene.id && !switching) { scene = SCENES[g.scene]; player.x = g.pos.x; player.y = g.pos.y; build(); }
+      if (g.scene !== scene.id && !switching) { scene = SCENES[g.scene]; surface = SURF[scene.id] ?? 'stone'; player.x = g.pos.x; player.y = g.pos.y; build(); }
       if (h.jump) { const j = h.jump; useHud.setState({ jump: null, fade: 1 }); setTimeout(() => { player.x = j.x; player.y = j.y; target = null; useHud.setState({ fade: 0 }); }, 220); }
       const paused = !!g.panel || switching || !!sh.choice?.open;
 
@@ -421,7 +436,7 @@ export default function World() {
       for (const pr of scene.props) list.push({ f: footOf(pr), draw: () => drawProp(ctx, pr, now) });
       for (const pad of scene.pads) if (pad.kind === 'cash') { const n = shiftNow.cash[pad.id] ?? 0; if (n) { const c = centre(pad); list.push({ f: pt(c.x, c.y), draw: () => cashStack(ctx, c.x, c.y, n) }); } }
       const mission = MISSIONS.find(m => !g.flags[m.flag]);
-      for (const a of npcs) list.push({ f: pt(a.x, a.y), draw: () => { drawPerson(ctx, a.look, sx(a.x, a.y), sy(a.x, a.y), a.dir, a.phase, a.moving, { artKey: a.id, sitting: a.sit, anim: a.moving ? undefined : a.sit ? (a.busy ? 'sitwork' : 'sit') : a.bubble && a.bubble.until > now ? 'talk' : undefined }); if (a.talk && z > 0.6) nameTag(ctx, a.name, sx(a.x, a.y), sy(a.x, a.y) - 60, '#3d1499'); if (a.bubble && a.bubble.until > now) bubble(ctx, a.bubble.text, sx(a.x, a.y), sy(a.x, a.y) - 76); if (mission?.npc === a.id) marker(ctx, sx(a.x, a.y), sy(a.x, a.y) - 80, now); } });
+      for (const a of npcs) list.push({ f: pt(a.x, a.y), draw: () => { drawPerson(ctx, a.look, sx(a.x, a.y), sy(a.x, a.y), a.dir, a.phase, a.moving, { artKey: a.id, sitting: a.sit, anim: a.moving ? undefined : a.sit ? (a.busy ? 'sitwork' : 'sit') : a.bubble && a.bubble.until > now ? 'talk' : undefined }); if (a.talk && z > 0.6) nameTag(ctx, a.name, sx(a.x, a.y), sy(a.x, a.y) - 60, '#3d1499'); if (a.bubble && a.bubble.until > now) { if ([...a.bubble.text].length <= 2) emote(ctx, a.bubble.text, sx(a.x, a.y), sy(a.x, a.y) - (a.sit ? 62 : 80), now, a.bubble.until); else bubble(ctx, a.bubble.text, sx(a.x, a.y), sy(a.x, a.y) - 76); } if (mission?.npc === a.id) marker(ctx, sx(a.x, a.y), sy(a.x, a.y) - 80, now); } });
       for (const w of walkers) list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
       for (const q of Object.values(queues)) for (const w of q) list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
       if (askWalker) { const w = askWalker; list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving, { anim: !w.moving && askReady ? 'talk' : undefined }) }); }
@@ -434,6 +449,32 @@ export default function World() {
       } });
       list.sort((a, b) => depthCompare(a.f, b.f));
       for (const d of list) d.draw();
+      if (picked && scene.props.includes(picked)) {
+        const poly = silhouette(picked); const pulse = 0.6 + Math.sin(now / 160) * 0.4;
+        ctx.save(); ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(250,204,21,0.9)'; ctx.shadowBlur = 18 * pulse;
+        ctx.strokeStyle = `rgba(255,236,140,${0.7 + pulse * 0.3})`; ctx.lineWidth = 4 / z; ctx.beginPath(); poly.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
+        ctx.fillStyle = `rgba(255,236,140,${0.08 + pulse * 0.06})`; ctx.fill(); ctx.restore();
+        const el = document.getElementById('tapmenu');
+        if (el) { const top = poly[1]; const cxw = (poly[0][0] + poly[2][0]) / 2; const ex = (cxw - cam.x) * z + vw / 2, ey = (top[1] - cam.y) * z + vh / 2; el.style.transform = `translate(${Math.round(ex)}px, ${Math.round(Math.max(vw < 640 ? 230 : 150, ey))}px)`; }
+      }
+
+      // floating world UI: job bubbles over stations, progress over the player, collect bubbles over pay
+      const shiftJob = shiftNow.shift && !shiftNow.shift.done ? shiftNow.shift.jobId : null;
+      for (const pad of scene.pads) {
+        const c = centre(pad); const px0 = sx(c.x, c.y), py0 = sy(c.x, c.y);
+        if (pad.kind === 'cash') { const n = shiftNow.cash[pad.id] ?? 0; if (n) collectBubble(ctx, '+' + n, px0, py0 - 46, now); continue; }
+        if (pad.kind !== 'station' || !pad.station || pad.station.job !== shiftJob) continue;
+        if (padId === pad.id) continue;
+        const waiting = queues[pad.id]?.filter(w => w.state === 'wait').length ?? 0;
+        jobBubble(ctx, pad.icon, px0, py0 - 40, now, waiting);
+      }
+      const myPad = padId ? scene.pads.find(q => q.id === padId) : null;
+      if (myPad && !player.moving && (myPad.kind === 'station' || myPad.kind === 'drop' || myPad.kind === 'rest' || myPad.kind === 'social' || myPad.kind === 'buy') && padTick > 0.05) {
+        const every = myPad.kind === 'drop' ? 0.35 : myPad.station?.type === 'queue' ? 1.3 : myPad.kind === 'social' ? 1 : 1.6;
+        progressRing(ctx, sx(player.x, player.y) + 22, sy(player.x, player.y) - 64, Math.min(1, padTick / every), myPad.icon);
+      }
+      // ambient moods over people
+      if (now > moodAt) { moodAt = now + 3500 + Math.random() * 3000; const cand = npcs.filter(n => !n.bubble || n.bubble.until < now); const n = cand[Math.floor(Math.random() * cand.length)]; if (n) n.bubble = { text: (n.busy ? ['💻', '📈', '😤', '☕', '💡'] : n.sit ? ['😄', '☕', '😂', '📚', '🎧'] : ['🙂', '👋', '🤔', '😅', '🎵'])[Math.floor(Math.random() * 5)], until: now + 2400 }; }
 
       // the question bubble (drawn on top of everything in the world)
       const chd = shiftNow.choice; const apos = askerPos();
@@ -446,7 +487,7 @@ export default function World() {
       // waypoint marker (tutorial / "show me the way")
       const wp = h.waypoint;
       const wpHere = wp && (!wp.scene || wp.scene === scene.id);
-      if (wpHere) { marker(ctx, sx(wp!.x, wp!.y), sy(wp!.x, wp!.y) - 30, now, '#0ba4db'); if (Math.hypot(wp!.x - player.x, wp!.y - player.y) < 1.2) h.setWaypoint(null); }
+      if (wpHere) { pointer(ctx, sx(wp!.x, wp!.y), sy(wp!.x, wp!.y), now, wp!.label); if (Math.hypot(wp!.x - player.x, wp!.y - player.y) < 1.2) h.setWaypoint(null); }
       // mission place marker on the city door
       if (scene.id === 'city' && mission?.place) { const door = scene.pads.find(p => p.id === 'door_' + mission.place); if (door) { const c = centre(door); marker(ctx, sx(c.x, c.y), sy(c.x, c.y) - 34, now); } }
       // overview labels when zoomed out
@@ -460,11 +501,19 @@ export default function World() {
       else if (wp && wp.scene && wp.scene !== scene.id && scene.id !== 'city') { /* inside another building: the tutorial card explains */ }
       const coinEl = document.querySelector('[data-tour="coins"]')?.getBoundingClientRect();
       for (let i = coinFx.length - 1; i >= 0; i--) {
-        const c = coinFx[i]; const age = (now - c.born - c.delay) / 600; if (age < 0) continue; if (age >= 1) { coinFx.splice(i, 1); continue; }
+        const c = coinFx[i];
         const fx0 = (sx(c.x, c.y) - cam.x) * z + vw / 2, fy0 = (sy(c.x, c.y) - 30 - cam.y) * z + vh / 2;
+        const burst = Math.min(1, (now - c.born) / 260); const eb = 1 - (1 - burst) * (1 - burst);
+        const bx = fx0 + c.bx * eb, by = fy0 + c.by * eb - Math.sin(burst * Math.PI) * 14;
+        const age = (now - c.born - c.delay) / 520;
+        if (age >= 1) { coinFx.splice(i, 1); sfx.coin(c.i); window.dispatchEvent(new CustomEvent('arena:land', { detail: 'coins' })); continue; }
         const tx = coinEl ? coinEl.left + 16 : vw - 60, ty = coinEl ? coinEl.top + coinEl.height / 2 : 30;
-        const e = age * age; const x = fx0 + (tx - fx0) * e, y = fy0 + (ty - fy0) * e - Math.sin(age * Math.PI) * 60;
-        ctx.fillStyle = '#f2c94c'; ctx.strokeStyle = '#b07a00'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke();
+        const e = age < 0 ? 0 : age * age; const x = bx + (tx - bx) * e, y = by + (ty - by) * e - (age > 0 ? Math.sin(age * Math.PI) * 50 : 0);
+        const spin = Math.abs(Math.cos(now / 90 + c.i)); const r = 7 * (1 - e * 0.3);
+        ctx.save(); ctx.translate(x, y); ctx.scale(0.35 + spin * 0.65, 1);
+        ctx.fillStyle = '#f7c948'; ctx.strokeStyle = '#a86b00'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffe9a3'; ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.3, r * 0.35, 0, 7); ctx.fill();
+        ctx.restore();
       }
 
       if (now > saveAt) { saveAt = now + 2000; if (!switching) useGame.setState({ pos: { x: +player.x.toFixed(2), y: +player.y.toFixed(2) } }); g.tick(); }
@@ -474,7 +523,7 @@ export default function World() {
 
     return () => {
       cancelAnimationFrame(raf); ro.disconnect();
-      window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur); window.removeEventListener('arena:teleport', onTeleport);
+      window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur); window.removeEventListener('arena:teleport', onTeleport); window.removeEventListener('arena:tapmenu', onTapMenu);
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp); canvas.removeEventListener('wheel', onWheel);
       if (!switching) useGame.setState({ pos: { x: +player.x.toFixed(2), y: +player.y.toFixed(2) } });
     };
@@ -529,4 +578,65 @@ function edgeArrow(ctx: CanvasRenderingContext2D, ex0: number, ey0: number, vw: 
   const ex = Math.max(m, Math.min(vw - m, ex0)), ey = Math.max(m + 90, Math.min(vh - m - 60, ey0));
   ctx.save(); ctx.translate(ex, ey); ctx.fillStyle = 'rgba(11,164,219,0.95)'; ctx.beginPath(); ctx.arc(0, 0, 19, 0, 7); ctx.fill(); ctx.rotate(ang); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-5, -7); ctx.lineTo(-5, 7); ctx.closePath(); ctx.fill(); ctx.restore();
   text(ctx, label, ex, ey + 31, '800 11px Figtree, system-ui', '#fff', 'center', 'rgba(0,0,0,0.55)');
+}
+
+/** Whiteout-style pointer: pulsing ring on the ground, a bouncing hand above, and a label. */
+function pointer(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, label: string) {
+  const p = (t % 1100) / 1100;
+  ctx.save();
+  for (const k of [0, 0.5]) { const q = (p + k) % 1; ctx.strokeStyle = `rgba(11,164,219,${0.85 * (1 - q)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, 10 + q * 26, (10 + q * 26) / 2, 0, 0, 7); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(11,164,219,0.25)'; ctx.beginPath(); ctx.ellipse(x, y, 14, 7, 0, 0, 7); ctx.fill();
+  const b = Math.abs(Math.sin(t / 260)) * 12;
+  ctx.shadowColor = 'rgba(20,10,40,0.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  ctx.font = '34px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('👇', x, y - 18 - b);
+  ctx.restore();
+  ctx.font = '800 11px Figtree, system-ui'; const w = ctx.measureText(label).width + 18;
+  ctx.fillStyle = '#0b84b8'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 80 - b, w, 20, 10); ctx.fill();
+  text(ctx, label, x, y - 70 - b, '800 11px Figtree, system-ui', '#fff');
+}
+/** Round icon bubble over a job station, bobbing; a red count when people are waiting. */
+function jobBubble(ctx: CanvasRenderingContext2D, icon: string, x: number, y: number, t: number, waiting: number) {
+  const b = Math.sin(t / 300 + x) * 3; y += b;
+  ctx.save(); ctx.shadowColor = 'rgba(30,20,50,0.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 5, y + 13); ctx.lineTo(x, y + 21); ctx.lineTo(x + 5, y + 13); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = '#f29200'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.stroke();
+  text(ctx, icon, x, y + 1, '16px system-ui', '#000');
+  if (waiting > 0) { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(x + 12, y - 11, 8, 0, 7); ctx.fill(); text(ctx, String(waiting), x + 12, y - 11, '900 10px Figtree, system-ui', '#fff'); }
+}
+/** Green "collect" bubble over earned pay, pulsing so it reads as tappable. */
+function collectBubble(ctx: CanvasRenderingContext2D, label: string, x: number, y: number, t: number) {
+  const s = 1 + Math.sin(t / 180) * 0.06; const b = Math.sin(t / 320) * 3;
+  ctx.save(); ctx.translate(x, y + b); ctx.scale(s, s);
+  ctx.shadowColor = 'rgba(10,60,30,0.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  ctx.font = '900 12px Figtree, system-ui'; const w = ctx.measureText(label).width + 40;
+  const gr = ctx.createLinearGradient(0, -14, 0, 14); gr.addColorStop(0, '#4ade80'); gr.addColorStop(1, '#16a34a');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(-w / 2, -14, w, 28, 14); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-5, 12); ctx.lineTo(0, 20); ctx.lineTo(5, 12); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#f7c948'; ctx.strokeStyle = '#a86b00'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(-w / 2 + 14, 0, 7, 0, 7); ctx.fill(); ctx.stroke();
+  text(ctx, label, 6, 0, '900 12px Figtree, system-ui', '#fff');
+  ctx.restore();
+}
+/** Circular progress ring with the task icon, shown over the player while a task fills. */
+function progressRing(ctx: CanvasRenderingContext2D, x: number, y: number, f: number, icon: string) {
+  ctx.save(); ctx.shadowColor = 'rgba(30,20,50,0.3)'; ctx.shadowBlur = 6;
+  ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.stroke();
+  ctx.strokeStyle = '#22c55e'; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke(); ctx.lineCap = 'butt';
+  text(ctx, icon, x, y + 1, '13px system-ui', '#000');
+}
+/** Emoji mood bubble that pops in, wobbles, and shrinks away. */
+function emote(ctx: CanvasRenderingContext2D, e: string, x: number, y: number, t: number, until: number) {
+  const life = 2400, age = life - (until - t);
+  const pin = Math.min(1, age / 180), pout = Math.min(1, (until - t) / 200);
+  const s = Math.min(pin < 1 ? 0.3 + pin * 0.9 - Math.max(0, pin - 0.8) * 1 : 1, pout);
+  const wob = Math.sin(t / 140) * 0.08;
+  ctx.save(); ctx.translate(x, y - Math.min(1, age / 300) * 6); ctx.scale(s, s); ctx.rotate(wob);
+  ctx.shadowColor = 'rgba(30,20,50,0.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-4, 11); ctx.lineTo(-1, 18); ctx.lineTo(4, 12); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  text(ctx, e, 0, 1, '16px system-ui', '#000');
+  ctx.restore();
 }

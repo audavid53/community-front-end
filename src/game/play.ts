@@ -1,3 +1,4 @@
+import { sfx } from './sfx';
 import { useGame } from './store';
 import { useShift, type AskSrc, SHIFT_GOAL, type Report } from './shift';
 import { jobById, payMultiplier } from './data/jobs';
@@ -44,6 +45,7 @@ export function ensureShift(job: string, fx: Fx, x: number, y: number): boolean 
 
 /** One unit of work done at a station. Returns false if too tired. */
 export function workUnit(stationId: string, job: string, task: string, fx: Fx, x: number, y: number): boolean {
+  sfx.work();
   const j = jobById(job); const t = j.tasks.find(t => t.id === task)!;
   const { fit, cost } = unitCost(t.action);
   const g = useGame.getState();
@@ -86,6 +88,7 @@ export function answerChoice(i: number) {
   const g = useGame.getState();
   g.spendEnergy(extra);
   const stars = starsFor(ch.quality);
+  if (stars === 3) sfx.success(); else if (stars === 1) sfx.fail(); else sfx.pop();
   const streak = stars === 3 ? s.shift.streak + 1 : 0;
   const xp = stars * 2 + (streak >= 3 ? 2 : 0);
   g.addXp(xp);

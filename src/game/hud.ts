@@ -13,6 +13,7 @@ interface Hud {
   zoomed: boolean;
   jump: { x: number; y: number } | null;
   fade: number;
+  tapMenu: { name: string; scene: string; inside: string[] } | null;
   setNear: (n: Near | null) => void;
   setCard: (c: PadCard | null) => void;
   setWaypoint: (w: Hud['waypoint']) => void;
@@ -21,7 +22,7 @@ interface Hud {
 }
 const sameCard = (a: PadCard | null, b: PadCard | null) => a === b || (!!a && !!b && a.id === b.id && a.title === b.title && a.body === b.body && a.progress === b.progress && (a.lines?.length ?? 0) === (b.lines?.length ?? 0));
 export const useHud = create<Hud>(set => ({
-  near: null, card: null, waypoint: null, input: { jx: 0, jy: 0 }, interactRequest: 0, zoom: 0, zoomed: false, jump: null, fade: 0,
+  near: null, card: null, waypoint: null, input: { jx: 0, jy: 0 }, interactRequest: 0, zoom: 0, zoomed: false, jump: null, fade: 0, tapMenu: null,
   setNear: near => set(s => (s.near?.id === near?.id && s.near?.label === near?.label ? s : { near })),
   setCard: card => set(s => (sameCard(s.card, card) ? s : { card })),
   setWaypoint: waypoint => set({ waypoint }),

@@ -2,11 +2,18 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { Look } from '../game/types';
 import { drawPortraitIso, drawFullIso } from '../game/iso/person';
 import { useGame } from '../game/store';
+import type { Anim } from '../game/iso/sprites';
 
-export function Portrait({ look, size = 56, artKey }: { look: Look; size?: number; artKey?: string }) {
+export function Portrait({ look, size = 56, artKey, anim, live }: { look: Look; size?: number; artKey?: string; anim?: Anim; live?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { if (ref.current) drawPortraitIso(ref.current, look, artKey); }, [look.skin, look.hair, look.hairColor, look.outfit, look.body, artKey]);
-  return <canvas ref={ref} width={128} height={128} style={{ width: size, height: size }} className="portrait" />;
+  useEffect(() => {
+    let raf = 0;
+    const draw = () => { if (ref.current) drawPortraitIso(ref.current, look, artKey, anim ?? 'idle', live ? performance.now() / 1000 * 6 : 0); if (live) raf = requestAnimationFrame(draw); };
+    draw();
+    window.addEventListener('arena:people', draw);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('arena:people', draw); };
+  }, [look.skin, look.hair, look.hairColor, look.outfit, look.body, artKey, anim, live]);
+  return <canvas ref={ref} width={160} height={160} style={{ width: size, height: size }} className="portrait" />;
 }
 
 export function Modal({ title, sub, children, onClose, wide, icon }: { title: string; sub?: string; children: ReactNode; onClose?: () => void; wide?: boolean; icon?: string }) {
@@ -40,6 +47,9 @@ export function Lock({ children }: { children: ReactNode }) { return <div classN
 
 export function FullBody({ look, height = 220 }: { look: Look; height?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { if (ref.current) drawFullIso(ref.current, look); }, [look.skin, look.hair, look.hairColor, look.outfit, look.body]);
+  useEffect(() => {
+    const draw = () => { if (ref.current) drawFullIso(ref.current, look); };
+    draw(); window.addEventListener('arena:people', draw); return () => window.removeEventListener('arena:people', draw);
+  }, [look.skin, look.hair, look.hairColor, look.outfit, look.body]);
   return <canvas ref={ref} width={Math.round(height * 0.8)} height={height} style={{ width: height * 0.8 / 1, height }} />;
 }

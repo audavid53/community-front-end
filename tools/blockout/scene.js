@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-export const CELL = { w: 144, h: 192, footX: 72, footY: 180 }; // render cell (px); feet at footX/footY
+export const CELL = { w: 144, h: 208, footX: 72, footY: 180 }; // render cell (px); feet at footX/footY
 const PX_PER_M = 78;                                           // body is ~2.0 units tall -> ~156 px
 
 // ---------- renderer, camera, light ----------
@@ -72,6 +72,9 @@ const BODY_SCALE = { // Whiteout-like stylised proportions: bigger head and hand
   a: { Head: 1.28, WristL: 1.25, WristR: 1.25, Chest: [1.1, 1, 1.12], UpperArmL: [1.3, 1, 1.3], UpperArmR: [1.3, 1, 1.3], UpperLegL: [1.25, 1, 1.25], UpperLegR: [1.25, 1, 1.25], FootL: 1.1, FootR: 1.1 },
   b: { Head: 1.3, WristL: 1.18, WristR: 1.18, Chest: [1.0, 1, 1.06], ShoulderL: 0.95, ShoulderR: 0.95, Hips: [1.12, 1, 1.08], UpperArmL: [1.2, 1, 1.2], UpperArmR: [1.2, 1, 1.2], UpperLegL: [1.25, 1, 1.25], UpperLegR: [1.25, 1, 1.25] },
 };
+// The female model's head mixes hair into its skin material, which breaks tinting; both builds
+// use the same head and get their look from hair shapes and body proportions instead.
+const USE_FEMALE_HEAD = false;
 let clips = null;
 export async function buildBody(body) {
   const male = await load('chars/q_adventurer.glb');
@@ -79,7 +82,7 @@ export async function buildBody(body) {
   clips = clips || Object.fromEntries(male.animations.map((a) => [a.name.split('|').pop(), a]));
   const root = SkeletonUtils.clone(male.scene);
   root.traverse((o) => { if (o.isMesh && (o.name === 'Backpack' || o.parent?.name === 'Backpack')) o.visible = false; });
-  if (body === 'b') {
+  if (body === 'b' && USE_FEMALE_HEAD) {
     // swap the head for the female head, bound to this skeleton
     const fem = SkeletonUtils.clone(female.scene);
     let skel = null; const parts = [];
@@ -125,6 +128,7 @@ export async function buildBody(body) {
   const k = 2.0 / (bb.max.y - bb.min.y);
   root.scale.setScalar(k);
   root.userData.k = k;
+  root.userData.lift = -bb.min.y * k; // puts the soles on y = 0
   root.userData.restScale = Object.fromEntries(Object.entries(bones).map(([n, b]) => [n, b.scale.clone()]));
   return root;
 }
@@ -160,11 +164,14 @@ export const HAIR = {
     return gp;
   },
   gele: (s) => { const gp = new THREE.Group(); const a = blob(0.22 * s, 0.13 * s, 0.2 * s, 0.9); a.rotation.z = -0.2; gp.add(a); const b = blob(0.16 * s, 0.09 * s, 0.13 * s, 0.75); b.position.set(0.08 * s, 0.1 * s, -0.04 * s); b.rotation.z = 0.5; gp.add(b); return gp; },
+  long: (s) => { const gp = new THREE.Group(); gp.add(blob(0.18 * s, 0.12 * s, 0.19 * s)); const b = blob(0.17 * s, 0.24 * s, 0.1 * s, 0.85, 16); b.position.set(0, -0.16 * s, -0.1 * s); gp.add(b); return gp; },
   hijab: (s) => { const gp = new THREE.Group(); const a = blob(0.2 * s, 0.22 * s, 0.205 * s, 0.9, 18); a.position.y = -0.05 * s; gp.add(a); const c = cyl(0.16 * s, 0.24 * s, 0.22 * s, 0.85, 16); c.position.y = -0.27 * s; gp.add(c); return gp; },
 };
 // vertical offset (in head units) where each blockout hair sits on the skull
-const HAIR_Y = { lowcut: 0.2, afro: 0.21, puff: 0.2, braids: 0.2, gele: 0.3, hijab: 0.17 };
-const HAIR_Z = { lowcut: -0.01, afro: -0.03, puff: -0.02, braids: -0.02, gele: -0.02, hijab: -0.015 };
+// offsets from the head bone (base of the skull) in head units; +y up, +z toward the face
+const HAIR_Y = { long: 0.2, lowcut: 0.2, afro: 0.21, puff: 0.2, braids: 0.2, gele: 0.3, hijab: 0.17 };
+const HAIR_Z = { long: -0.03, lowcut: -0.02, afro: -0.04, puff: -0.03, braids: -0.03, gele: -0.03, hijab: -0.08 };
+const HEAD_SIZE = { a: 1.15, b: 1.12 }; // world size of one head unit for each build
 
 export const PROPS = {
   box: () => { const m = box(0.36, 0.26, 0.3, makeMat('#c69a5c')); return m; },
@@ -183,13 +190,23 @@ export async function buildPerson(spec) {
   const root = await buildBody(spec.body || 'a');
   const s = headSize(root);
   const head = root.userData.bones.Head;
+  // blockout hair and hats are placed in the CHARACTER's frame (world metres, body = 2 units tall),
+  // then re-parented to the head bone so they follow every animation.
+  root.updateMatrixWorld(true);
+  const headPos = new THREE.Vector3(); head.getWorldPosition(headPos);
+  const place = (mesh, layer, off) => {
+    mesh.traverse((o) => { if (o.isMesh) { o.material.userData.layer = layer; o.frustumCulled = false; } });
+    mesh.position.set(headPos.x + off[0], headPos.y + off[1], headPos.z + off[2]);
+    scene.add(mesh); mesh.updateMatrixWorld(true); head.attach(mesh);
+  };
+  const HS = HEAD_SIZE[spec.body || 'a'];
   if (spec.hair && spec.hair !== 'native') {
     // hide the model's own hair, add a blockout hair shape on the head bone
     root.traverse((o) => { if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => { if (m.userData.layer === 'hair') m.userData.hidden = true; }); } });
-    const h = HAIR[spec.hair](s);
-    if (h) attach(root, 'Head', h, 'hair', [0, HAIR_Y[spec.hair] * s, HAIR_Z[spec.hair] * s]);
+    const h = HAIR[spec.hair](HS);
+    if (h) place(h, 'hair', [0, HAIR_Y[spec.hair] * HS, HAIR_Z[spec.hair] * HS]);
   }
-  if (spec.hat && HATS[spec.hat]) attach(root, 'Head', HATS[spec.hat](s), 'hat', [0, 0.28 * s, 0]);
+  if (spec.hat && HATS[spec.hat]) place(HATS[spec.hat](HS), 'hat', [0, 0.3 * HS, 0]);
   root.userData.spec = spec;
   root.userData.headS = s;
   return root;
@@ -304,7 +321,7 @@ export async function renderPerson(spec, opts = {}) {
         // reset bone scales (clips may animate scale) and apply pose overrides
         for (const [n, sc] of Object.entries(root.userData.restScale)) root.userData.bones[n].scale.copy(sc);
         const { drop, hop } = applyPose(root, A.pose, t);
-        root.position.y = -drop + hop;
+        root.position.y = (root.userData.lift || 0) - drop + hop;
         root.updateMatrixWorld(true);
         for (const layer of LAYERS) {
           setLayerVisibility(root, layer);
@@ -359,7 +376,7 @@ export async function renderSheet(spec, opts = {}) {
         for (const [n, sc] of Object.entries(root.userData.restScale)) root.userData.bones[n].scale.copy(sc);
         root.position.y = 0;
         const { drop, hop } = applyPose(root, Aa.pose, t);
-        root.position.y = -drop + hop;
+        root.position.y = (root.userData.lift || 0) - drop + hop;
         root.updateMatrixWorld(true);
         const entry = {};
         for (const layer of LAYERS) {
@@ -401,7 +418,7 @@ export async function preview(spec, anim = 'idle', dir = 's', t = 0, tint = {}, 
   for (const [n, sc] of Object.entries(root.userData.restScale)) root.userData.bones[n].scale.copy(sc);
   const [fx, fz] = FACE[dir]; root.rotation.y = Math.atan2(fx, fz);
   if (A.prop) { const [bn, pos, rot] = PROP_BONE[A.prop]; const s = root.userData.headS; const p = PROPS[A.prop](); p.scale.setScalar(s); p.position.set(pos[0] * s, pos[1] * s, pos[2] * s); p.rotation.set(...rot); root.userData.bones[bn].add(p); }
-  const { drop, hop } = applyPose(root, spec.pose || A.pose, t); root.position.y = -drop + hop;
+  const { drop, hop } = applyPose(root, spec.pose || A.pose, t); root.position.y = (root.userData.lift || 0) - drop + hop;
   setLayerVisibility(root, 'all');
   root.traverse((o) => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => { const c = tint[m.userData.layer]; if (c) m.color.multiply(new THREE.Color(c)); }); });
   renderer.render(scene, cam);

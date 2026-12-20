@@ -1,3 +1,4 @@
+import { sfx } from './sfx';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Look, Profile, TypeId, PlaceId } from './types';
@@ -75,7 +76,7 @@ let toastId = 1;
 
 export const useGame = create<State>()(persist((set, get) => ({
   ...initial(),
-  setPanel: panel => set({ panel }),
+  setPanel: panel => { const had = !!get().panel; if (panel && !had) sfx.open(); else if (!panel && had) sfx.close(); set({ panel }); },
   toast: (text, tone = 'info') => { const id = toastId++; set(s => ({ toasts: [...s.toasts.slice(-3), { id, text, tone }] })); setTimeout(() => get().dropToast(id), 3600); },
   dropToast: id => set(s => ({ toasts: s.toasts.filter(t => t.id !== id) })),
   ensureDay: () => { if (get().daily.date !== today()) set({ daily: freshDaily() }); },
@@ -89,7 +90,7 @@ export const useGame = create<State>()(persist((set, get) => ({
   spendEnergy: n => set(s => ({ energy: Math.max(0, s.energy - n) })),
   addCoins: (n, why) => { set(s => ({ coins: s.coins + n })); if (why) get().toast(`+${n} coins · ${why}`, 'good'); },
   spendCoins: n => { if (get().coins < n) return false; set(s => ({ coins: s.coins - n })); return true; },
-  addXp: n => { const before = get().rank().name; set(s => ({ xp: s.xp + n })); const after = get().rank().name; if (after !== before) get().toast(`Rank up! You are now ${after}.`, 'good'); },
+  addXp: n => { const before = get().rank().name; set(s => ({ xp: s.xp + n })); const after = get().rank().name; if (after !== before) { get().toast(`Rank up! You are now ${after}.`, 'good'); sfx.levelUp(); } },
   flag: f => {
     const s = get(); if (s.flags[f]) return;
     set({ flags: { ...s.flags, [f]: true } });

@@ -17,7 +17,7 @@ export const COMBOS = {
   a_lowcut: { body: 'a', hair: 'lowcut' },
   a_afro: { body: 'a', hair: 'afro' },
   a_cap: { body: 'a', hair: 'lowcut', hat: 'cap' },
-  b_native: { body: 'b', hair: 'native' },
+  b_long: { body: 'b', hair: 'long' },
   b_braids: { body: 'b', hair: 'braids' },
   b_puff: { body: 'b', hair: 'puff' },
   b_afro: { body: 'b', hair: 'afro' },

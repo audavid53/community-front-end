@@ -151,17 +151,24 @@ function drawHair(ctx: CanvasRenderingContext2D, style: string, c: string, hy: n
 }
 
 /** Head-and-shoulders portrait for UI. */
-export function drawPortraitIso(canvas: HTMLCanvasElement, look: Look, artKey?: string) {
+export function drawPortraitIso(canvas: HTMLCanvasElement, look: Look, artKey?: string, anim: Anim = 'idle', t = 0): boolean {
   const ctx = canvas.getContext('2d')!; ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // head and shoulders from the layered sprites: cell rows ~14..86 fill the canvas
+  const H = canvas.height, k = H / 74, sc = k / 0.4;
+  if (drawSpritePerson(ctx, look, canvas.width / 2, (180 - 36) * k, 's', anim, t, sc)) return true;
   const p = art('portrait.' + (artKey ?? ''));
-  if (p) { ctx.drawImage(p, 0, 0, canvas.width, canvas.height); return; }
+  if (p) { ctx.drawImage(p, 0, 0, canvas.width, canvas.height); return true; }
   // draw the figure big, then let the canvas crop to upper body
   const s = canvas.width / 30;
   drawPerson(ctx, look, canvas.width / 2, canvas.height + s * 22, 'se', 0, false, { scale: s });
+  return false;
 }
 /** Full-body preview for the character creator. */
-export function drawFullIso(canvas: HTMLCanvasElement, look: Look) {
+export function drawFullIso(canvas: HTMLCanvasElement, look: Look): boolean {
   const ctx = canvas.getContext('2d')!; ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const k = canvas.height / 176;
+  if (drawSpritePerson(ctx, look, canvas.width / 2, canvas.height - 8 * k, 'se', 'idle', 0, k / 0.4)) return true;
   const s = canvas.height / 62;
   drawPerson(ctx, look, canvas.width / 2, canvas.height - 6 * s, 'se', 0, false, { scale: s });
+  return false;
 }

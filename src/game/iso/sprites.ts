@@ -42,7 +42,7 @@ function ensureCombo(id: string) {
     img.onload = () => { atlases.set(id + '/' + l, img); resolve(); };
     img.onerror = () => resolve();
     img.src = BASE + id + '/' + l + '.webp';
-  }))).then(() => undefined));
+  }))).then(() => { window.dispatchEvent(new Event('arena:people')); }));
 }
 const comboLoaded = (id: string) => manifest?.combos[id]?.layers.every(l => atlases.has(id + '/' + l)) ?? false;
 
@@ -54,7 +54,7 @@ export function lookToCombo(look: Look): { id: string; tints: Record<string, str
   let id: string;
   const uniformCap = o.id === 'security';
   if (uniformCap) id = b ? 'b_puff' : 'a_cap';
-  else if (b) id = ({ lowcut: 'b_puff', afro: 'b_afro', braids: 'b_braids', cornrows: 'b_braids', locs: 'b_native', bun: 'b_puff', gele: 'b_gele', hijab: 'b_hijab' } as Record<string, string>)[hair] ?? 'b_native';
+  else if (b) id = ({ lowcut: 'b_puff', afro: 'b_afro', braids: 'b_braids', cornrows: 'b_braids', locs: 'b_long', bun: 'b_puff', gele: 'b_gele', hijab: 'b_hijab' } as Record<string, string>)[hair] ?? 'b_long';
   else id = ({ lowcut: 'a_lowcut', afro: 'a_afro', braids: 'a_native', cornrows: 'a_lowcut', locs: 'a_native', bun: 'a_lowcut', gele: 'a_lowcut', hijab: 'a_lowcut' } as Record<string, string>)[hair] ?? 'a_lowcut';
   const hairTint = hair === 'gele' && b ? '#7b3fe4' : hair === 'hijab' && b ? '#1f8a70' : HAIR_COLORS[look.hairColor] ?? HAIR_COLORS[0];
   const robe = o.style === 'kaftan' || o.style === 'agbada';
@@ -133,8 +133,8 @@ export function drawSpritePerson(ctx: CanvasRenderingContext2D, look: Look, px: 
   const { w, h, footX, footY } = manifest.cell;
   const s = 0.4 * scale;
   // contact shadow
-  ctx.fillStyle = 'rgba(28,22,44,0.28)';
-  ctx.beginPath(); ctx.ellipse(px, py, 14 * scale, 6.5 * scale, 0, 0, Math.PI * 2); ctx.fill();
+  if (scale < 3) ctx.fillStyle = 'rgba(28,22,44,0.28)';
+  if (scale < 3) { ctx.beginPath(); ctx.ellipse(px, py, 14 * scale, 6.5 * scale, 0, 0, Math.PI * 2); ctx.fill(); }
   ctx.save();
   ctx.translate(px, py);
   if (flip) ctx.scale(-1, 1);
