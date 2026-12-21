@@ -2,5 +2,6 @@
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 <script type="module">
 import * as B from '/tools/blockout/scene.js';
-window.B = B; window.ready = true;
+import { renderEnvironment } from './environment.js';
+window.B = { ...B, renderEnvironment }; window.ready = true;
 </script></body></html>

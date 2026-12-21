@@ -1,80 +1,74 @@
 {
- "interior.cafe": {
-  "file": "fit/interiors/cafe.webp",
-  "ax": 796.0,
-  "ay": 441.88871224165337,
-  "anchor": "back"
- },
- "interior.school": {
-  "file": "fit/interiors/school.webp",
-  "ax": 924.0,
-  "ay": 486.97953615279675,
-  "anchor": "back"
- },
- "interior.mall": {
-  "file": "fit/interiors/mall.webp",
-  "ax": 924.0,
-  "ay": 378.60026917900404,
-  "anchor": "back"
- },
- "interior.bank": {
-  "file": "fit/interiors/bank.webp",
-  "ax": 796.0,
-  "ay": 337.1088534107402,
-  "anchor": "back"
- },
- "interior.tech": {
-  "file": "fit/interiors/tech.webp",
-  "ax": 796.0,
-  "ay": 439.82558970693356,
-  "anchor": "back"
- },
- "interior.university": {
-  "file": "fit/interiors/university.webp",
-  "ax": 924.0,
-  "ay": 396.2690960056062,
-  "anchor": "back"
- },
- "building.university": {
-  "file": "fit/buildings/university.webp",
-  "ax": 796.0,
-  "ay": 1027.591054313099,
-  "anchor": "front",
-  "height": 191.79552715654953
- },
- "building.bank": {
-  "file": "fit/buildings/bank.webp",
-  "ax": 476.0,
-  "ay": 1051.9730337078652,
-  "anchor": "front",
-  "height": 221.98651685393259
- },
- "building.school": {
-  "file": "fit/buildings/school.webp",
-  "ax": 284.0,
-  "ay": 746.0635616438356,
-  "anchor": "front",
-  "height": 92.0317808219178
- },
- "building.cafe": {
-  "file": "fit/buildings/cafe.webp",
-  "ax": 540.0,
-  "ay": 716.0172910662824,
-  "anchor": "front",
-  "height": 99.0086455331412
- },
- "building.tech": {
-  "file": "fit/buildings/tech.webp",
-  "ax": 348.0,
-  "ay": 806.0667353244078,
-  "anchor": "front",
-  "height": 194.03336766220391
- },
- "building.mall": {
-  "file": "fit/buildings/mall.webp",
-  "ax": 604.0,
-  "ay": 848.9046632124353,
-  "anchor": "front",
-  "height": 149.9523316062176
- }
+  "building.university": {
+    "file": "fit/buildings/university.webp",
+    "ax": 779.0000000000001,
+    "ay": 889.9999999999998,
+    "anchor": "front"
+  },
+  "interior.university": {
+    "file": "fit/interiors/university.webp",
+    "ax": 906.0000000000002,
+    "ay": 170.9999999999999,
+    "anchor": "back"
+  },
+  "building.bank": {
+    "file": "fit/buildings/bank.webp",
+    "ax": 459.0000000000001,
+    "ay": 669.9999999999999,
+    "anchor": "front"
+  },
+  "interior.bank": {
+    "file": "fit/interiors/bank.webp",
+    "ax": 778.0000000000002,
+    "ay": 162.9999999999999,
+    "anchor": "back"
+  },
+  "building.school": {
+    "file": "fit/buildings/school.webp",
+    "ax": 267.0000000000001,
+    "ay": 677.9999999999999,
+    "anchor": "front"
+  },
+  "interior.school": {
+    "file": "fit/interiors/school.webp",
+    "ax": 906.0000000000002,
+    "ay": 138.9999999999999,
+    "anchor": "back"
+  },
+  "building.cafe": {
+    "file": "fit/buildings/cafe.webp",
+    "ax": 523.0000000000001,
+    "ay": 617.9999999999999,
+    "anchor": "front"
+  },
+  "interior.cafe": {
+    "file": "fit/interiors/cafe.webp",
+    "ax": 778.0000000000002,
+    "ay": 130.9999999999999,
+    "anchor": "back"
+  },
+  "building.tech": {
+    "file": "fit/buildings/tech.webp",
+    "ax": 331.0000000000001,
+    "ay": 613.9999999999998,
+    "anchor": "front"
+  },
+  "interior.tech": {
+    "file": "fit/interiors/tech.webp",
+    "ax": 778.0000000000002,
+    "ay": 162.9999999999999,
+    "anchor": "back"
+  },
+  "building.mall": {
+    "file": "fit/buildings/mall.webp",
+    "ax": 587.0000000000001,
+    "ay": 717.9999999999999,
+    "anchor": "front"
+  },
+  "interior.mall": {
+    "file": "fit/interiors/mall.webp",
+    "ax": 906.0000000000002,
+    "ay": 150.9999999999999,
+    "anchor": "back"
+  }
 }
