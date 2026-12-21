@@ -27,20 +27,51 @@ ANIMS = ['walk', 'idle', 'work', 'talk', 'wave', 'carry', 'carryidle', 'sit', 's
 
 
 def key_magenta(im):
+    """Cut out the magenta background.
+
+    Only magenta that is connected to the background is removed, so pink, mauve or
+    purple clothing inside the character is kept. A 2 px band along the cut edge is
+    de-spilled (fringe pulled toward grey and faded by how magenta it is).
+    """
+    import numpy as np
+    from PIL import ImageDraw
     im = im.convert('RGBA')
-    px = im.load()
-    w, h = im.size
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = px[x, y]
-            # magenta and its anti-aliased edge: strong red+blue, weak green
-            if r > 150 and b > 150 and g < 110:
-                px[x, y] = (0, 0, 0, 0)
-            elif r > 120 and b > 120 and g < 140 and abs(r - b) < 60:
-                # edge pixel: fade it and pull the magenta out
-                k = max(0.0, min(1.0, (min(r, b) - g) / 140.0))
-                px[x, y] = (int(g + (r - g) * (1 - k)), g, int(g + (b - g) * (1 - k)), int(a * (1 - k)))
-    return im
+    a = np.array(im).astype(np.int16)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    cand = (r > 130) & (b > 130) & (g < 125) & (r - g > 60) & (b - g > 60)
+    mask = Image.fromarray(np.where(cand, 255, 0).astype(np.uint8), 'L')
+    h, w = cand.shape
+    seeds = [(x, y) for y in range(0, h, max(1, h // 40)) for x in (0, w - 1)] + \
+            [(x, y) for x in range(0, w, max(1, w // 40)) for y in (0, h - 1)]
+    for sx, sy in seeds:
+        if mask.getpixel((sx, sy)) == 255:
+            ImageDraw.floodfill(mask, (sx, sy), 128)
+    # magenta gaps between cells (e.g. between rows) that the edge seeds missed
+    m = np.array(mask)
+    rest = np.argwhere(m == 255)
+    if len(rest):
+        lab = Image.fromarray(m)
+        for y, x in rest[:: max(1, len(rest) // 4000)]:
+            if lab.getpixel((int(x), int(y))) == 255:
+                # only treat big blobs as background (a real magenta region, not a pink button)
+                test = lab.copy(); ImageDraw.floodfill(test, (int(x), int(y)), 64)
+                if (np.array(test) == 64).sum() > 4000:
+                    lab = test.point(lambda v: 128 if v == 64 else v)
+        m = np.array(lab)
+    # near-pure magenta is background wherever it is (holes between an arm and the body)
+    bg = (m == 128) | ((r > 200) & (b > 200) & (g < 90))
+    band = np.zeros_like(bg)
+    for dy in (-2, -1, 0, 1, 2):
+        for dx in (-2, -1, 0, 1, 2):
+            band |= np.roll(np.roll(bg, dy, 0), dx, 1)
+    band &= ~bg
+    spill = np.clip((np.minimum(r, b) - g - 30) / 120.0, 0, 1) * band
+    out = a.copy()
+    out[..., 0] = (g + (r - g) * (1 - spill)).astype(np.int16)
+    out[..., 2] = (g + (b - g) * (1 - spill)).astype(np.int16)
+    out[..., 3] = (a[..., 3] * (1 - spill)).astype(np.int16)
+    out[bg] = 0
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8), 'RGBA')
 
 
 def main():

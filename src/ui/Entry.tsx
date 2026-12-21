@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useGame, readOnboarding } from '../game/store';
 import type { Look, TypeId } from '../game/types';
-import { SKIN_TONES, HAIR_COLORS, HAIR_STYLES, OUTFITS } from '../game/data/looks';
+import { PLAYER_PRESETS } from '../game/data/looks';
 import { CAREER_TYPES, typeById } from '../game/data/careerTypes';
 import { FullBody } from './common';
 
@@ -19,7 +19,7 @@ export default function Entry() {
   const g = useGame();
   const [step, setStep] = useState<Step>('welcome');
   const [first, setFirst] = useState(ob?.first || g.profile.first || '');
-  const [look, setLook] = useState<Look>(g.look);
+  const [look, setLook] = useState<Look>(g.look.sprite ? g.look : { ...g.look, ...PLAYER_PRESETS[0] });
   const [main, setMain] = useState<TypeId | null>(null);
   const [shadow, setShadow] = useState<TypeId | null>(null);
   const [slide, setSlide] = useState(0);
@@ -63,13 +63,11 @@ export default function Entry() {
               <label className="field">Name in the Arena<input value={first} maxLength={18} onChange={e => setFirst(e.target.value)} placeholder="Your first name" /></label>
             </div>
             <div className="creator-opts">
-              <h2>How do you look?</h2>
-              <div className="opt"><span>Skin tone</span><div className="swatches">{SKIN_TONES.map((c, i) => <button key={c} aria-label={`Skin tone ${i + 1}`} className={look.skin === i ? 'on' : ''} style={{ background: c }} onClick={() => set({ skin: i })} />)}</div></div>
-              <div className="opt"><span>Hair</span><div className="chips">{HAIR_STYLES.map((h, i) => <button key={h.id} className={look.hair === i ? 'on' : ''} onClick={() => set({ hair: i })}>{h.name}</button>)}</div></div>
-              <div className="opt"><span>Hair colour</span><div className="swatches">{HAIR_COLORS.map((c, i) => <button key={c} aria-label={`Hair colour ${i + 1}`} className={look.hairColor === i ? 'on' : ''} style={{ background: c }} onClick={() => set({ hairColor: i })} />)}</div></div>
-              <div className="opt"><span>Outfit</span><div className="chips">{OUTFITS.filter(o => o.starter).map(o => <button key={o.id} className={look.outfit === o.id ? 'on' : ''} onClick={() => set({ outfit: o.id })}>{o.name}</button>)}</div></div>
-              <div className="opt"><span>Body</span><div className="chips"><button className={look.body === 'a' ? 'on' : ''} onClick={() => set({ body: 'a' })}>Straight</button><button className={look.body === 'b' ? 'on' : ''} onClick={() => set({ body: 'b' })}>Curved</button></div></div>
-              <p className="hint">More outfits are in the shops. As you grow in real life (lessons, assignments, Trybe work) your avatar unlocks badges and work wear.</p>
+              <h2>Pick your character</h2>
+              <div className="chips char-picks">{PLAYER_PRESETS.map(p => (
+                <button key={p.sprite} className={look.sprite === p.sprite ? 'on' : ''} onClick={() => set({ sprite: p.sprite, body: p.body, skin: p.skin })}>{p.name}</button>
+              ))}</div>
+              <p className="hint">Wardrobe and work wear come later. For now you play as one of these four.</p>
               <div className="row end"><button className="btn primary" disabled={!first.trim()} onClick={() => setStep('main')}>Next: quick energy check</button></div>
             </div>
           </div>

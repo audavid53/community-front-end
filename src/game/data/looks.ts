@@ -27,3 +27,11 @@ export const OUTFITS: Outfit[] = [
   { id: 'teacher', name: 'Teacher\'s smart wear', top: '#f6f1e6', bottom: '#5a4a3a', accent: '#6225e6', style: 'blazer' },
 ];
 export const outfitById = (id: string) => OUTFITS.find(o => o.id === id) ?? OUTFITS[0];
+
+/** MVP: fixed, hand-painted characters (imported sheets in public/assets/arena/people). */
+export const PLAYER_PRESETS: { sprite: string; name: string; body: 'a' | 'b'; skin: number }[] = [
+  { sprite: 'kene', name: 'Green shirt', body: 'a', skin: 4 },
+  { sprite: 'tobi', name: 'Orange jacket', body: 'a', skin: 3 },
+  { sprite: 'amara', name: 'Braids', body: 'b', skin: 3 },
+  { sprite: 'zainab', name: 'Hijab', body: 'b', skin: 2 },
+];
