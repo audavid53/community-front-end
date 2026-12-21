@@ -102,6 +102,21 @@ function composite(comboId: string, tints: Record<string, string>, anim: string,
   return out;
 }
 
+/** For sheets with only a walk cycle: the walk frame that looks most like standing still
+ *  (feet closest together = the narrowest frame), per direction. */
+const standCache = new Map<string, number>();
+function standFrame(id: string, dir: string): number {
+  const k = id + '|' + dir; const hit = standCache.get(k); if (hit !== undefined) return hit;
+  const frames = manifest!.combos[id].frames.walk?.[dir] ?? [];
+  let best = 0, bw = Infinity;
+  frames.forEach((fr, i) => {
+    let x0 = Infinity, x1 = -Infinity;
+    for (const r of Object.values(fr)) { if (!r) continue; x0 = Math.min(x0, r[4]); x1 = Math.max(x1, r[4] + r[2]); }
+    if (x1 - x0 < bw) { bw = x1 - x0; best = i; }
+  });
+  standCache.set(k, best); return best;
+}
+
 export function animFrames(anim: Anim) {
   if (!manifest) return 1;
   const c = Object.values(manifest.combos)[0];
@@ -122,7 +137,7 @@ export function drawSpritePerson(ctx: CanvasRenderingContext2D, look: Look, px: 
   const flip = !!MIRROR[dir];
   const all = manifest.combos[id].frames;
   let use: string = anim;
-  if (!all[use]?.[src]?.length) { use = anim === 'carry' ? 'walk' : 'idle'; if (!all[use]?.[src]?.length) { use = 'walk'; frame = 0; } }
+  if (!all[use]?.[src]?.length) { use = anim === 'carry' ? 'walk' : 'idle'; if (!all[use]?.[src]?.length) { use = 'walk'; frame = standFrame(id, src); } }
   anim = use as Anim;
   const frames = all[anim]?.[src];
   if (!frames?.length) return false;

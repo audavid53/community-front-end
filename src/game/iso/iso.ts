@@ -30,3 +30,37 @@ export function depthCompare(a: Foot, b: Foot) {
   if (b.x >= a.x + a.w - e || b.y >= a.y + a.d - e) return -1;
   return (a.x + a.w / 2 + a.y + a.d / 2) - (b.x + b.w / 2 + b.y + b.d / 2);
 }
+
+/**
+ * Painter's order for a frame. depthCompare is only a partial order (it says nothing useful about
+ * things that don't overlap on screen), so Array.sort with it can put a person in front of a
+ * building they are standing behind. Instead: only pairs whose screen boxes overlap are ordered
+ * with depthCompare, and the result is a topological sort (ties broken by x + y).
+ * `h` is how far the thing rises above its footprint on screen, in px; `r` is the half-width
+ * added for point footprints (people).
+ */
+export function depthSort<T extends { f: Foot; h: number; r?: number }>(items: T[]): T[] {
+  const n = items.length;
+  const box = items.map(({ f, h, r = 0 }) => [sx(f.x, f.y + f.d) - r, sy(f.x, f.y) - h, sx(f.x + f.w, f.y) + r, sy(f.x + f.w, f.y + f.d) + 4]);
+  const key = items.map(({ f }) => f.x + f.w / 2 + f.y + f.d / 2);
+  const after: number[][] = Array.from({ length: n }, () => []);
+  const indeg = new Array<number>(n).fill(0);
+  for (let i = 0; i < n; i++) {
+    const a = box[i];
+    for (let j = i + 1; j < n; j++) {
+      const b = box[j];
+      if (a[0] >= b[2] || b[0] >= a[2] || a[1] >= b[3] || b[1] >= a[3]) continue;
+      const c = depthCompare(items[i].f, items[j].f);
+      if (c < 0) { after[i].push(j); indeg[j]++; } else if (c > 0) { after[j].push(i); indeg[i]++; }
+    }
+  }
+  const out: T[] = []; const done = new Array<boolean>(n).fill(false);
+  for (let k = 0; k < n; k++) {
+    let best = -1;
+    for (let i = 0; i < n; i++) if (!done[i] && indeg[i] === 0 && (best < 0 || key[i] < key[best])) best = i;
+    if (best < 0) for (let i = 0; i < n; i++) if (!done[i] && (best < 0 || key[i] < key[best])) best = i; // cycle: fall back
+    done[best] = true; out.push(items[best]);
+    for (const j of after[best]) indeg[j]--;
+  }
+  return out;
+}

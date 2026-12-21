@@ -5,7 +5,7 @@ import { useShift } from '../shift';
 import { SCENES, type Scene, type Pad, type SceneId } from '../scenes';
 import type { Prop } from '../scenes/types';
 import { CITY } from '../scenes/city';
-import { sx, sy, toWorld, dirFrom, depthCompare, type Foot, type IsoDir } from '../iso/iso';
+import { sx, sy, toWorld, dirFrom, depthSort, type Foot, type IsoDir } from '../iso/iso';
 import { drawSlab, drawFloor, drawWalls, drawInteriorArt, drawProp, drawPad, drawZoneLabels, footOf, tileRange } from '../iso/scene-render';
 import { drawPerson, type CarryKind } from '../iso/person';
 import type { Anim } from '../iso/sprites';
@@ -18,6 +18,7 @@ import { LESSONS, COURSES, WINGS } from '../data/lessons';
 import { COMPANY, jobById } from '../data/jobs';
 import { FIT_FEEL, typeByAction } from '../data/careerTypes';
 import type { Look } from '../types';
+import { withPreset } from '../data/looks';
 import * as play from '../play';
 
 const SPEED = 3.4; // tiles per second
@@ -29,7 +30,8 @@ interface Walker extends Actor { look: Look; tx: number; ty: number; zone: { x: 
 interface Floater { x: number; y: number; text: string; color: string; born: number }
 interface CoinFx { x: number; y: number; born: number; delay: number; bx: number; by: number; i: number }
 
-const randLook = (seed: number): Look => { const h = Math.floor(Math.abs(Math.sin(seed * 999.7) * 1e6)); const outs = ['tee_purple', 'tee_green', 'hoodie', 'kaftan', 'ankara', 'blazer', 'agbada']; return { skin: 1 + (h % 5), hair: (h >> 3) % 8, hairColor: (h >> 6) % 3, outfit: outs[(h >> 9) % outs.length], body: (h >> 12) % 2 ? 'a' : 'b' }; };
+const randLook = (seed: number): Look => withPreset(randLookBase(seed), seed);
+const randLookBase = (seed: number): Look => { const h = Math.floor(Math.abs(Math.sin(seed * 999.7) * 1e6)); const outs = ['tee_purple', 'tee_green', 'hoodie', 'kaftan', 'ankara', 'blazer', 'agbada']; return { skin: 1 + (h % 5), hair: (h >> 3) % 8, hairColor: (h >> 6) % 3, outfit: outs[(h >> 9) % outs.length], body: (h >> 12) % 2 ? 'a' : 'b' }; };
 
 function solidsFor(scene: Scene): Foot[] {
   const s: Foot[] = scene.props.filter(p => p.solid !== false && p.kind !== 'flowers' && p.kind !== 'banner').map(footOf);
@@ -71,11 +73,11 @@ export default function World() {
 
     const build = () => {
       solids = solidsFor(scene);
-      npcs = scene.npcs.map(n => { const d = npcDef(n.id); return { id: n.id, look: d.look, name: d.name, x: n.x, y: n.y, hx: n.x, hy: n.y, tx: n.x, ty: n.y, r: n.r, dir: n.dir ?? 'se', phase: 0, moving: false, wait: Math.random() * 3, sit: !!n.sit, busy: !!n.busy, talk: isTalkable(n.id) }; });
+      npcs = scene.npcs.map(n => { const d = npcDef(n.id); return { id: n.id, look: withPreset(d.look, n.id), name: d.name, x: n.x, y: n.y, hx: n.x, hy: n.y, tx: n.x, ty: n.y, r: n.r, dir: n.dir ?? 'se', phase: 0, moving: false, wait: Math.random() * 3, sit: !!n.sit, busy: !!n.busy, talk: isTalkable(n.id) }; });
       walkers = []; queues = {}; askWalker = null; askNpc = null; askKey = 0;
       if (scene.id === 'city') {
         const zones = scene.floors.filter(f => f.pattern === 'path' || f.pattern === 'paving');
-        for (let i = 0; i < 12; i++) { const z = zones[i % zones.length]; const x = z.x + Math.random() * z.w, y = z.y + Math.random() * z.d; walkers.push({ look: randLook(i + 1), x, y, tx: x, ty: y, zone: z, dir: 'se', phase: 0, moving: false, wait: Math.random() * 4 }); }
+        for (let i = 0, tries = 0; i < 3 && tries < 60; tries++) { const z = zones[i % zones.length]; const x = z.x + Math.random() * z.w, y = z.y + Math.random() * z.d; if (solids.some(q => x > q.x - 0.4 && x < q.x + q.w + 0.4 && y > q.y - 0.4 && y < q.y + q.d + 0.4)) continue; i++; walkers.push({ look: randLook(i + 1), x, y, tx: x, ty: y, zone: z, dir: 'se', phase: 0, moving: false, wait: Math.random() * 4 }); }
       }
       for (const p of scene.pads) if (p.kind === 'station' && p.station?.type === 'queue') queues[p.id] = [];
     };
@@ -386,16 +388,16 @@ export default function World() {
       // city walkers and leaving customers
       for (let i = walkers.length - 1; i >= 0; i--) {
         const w = walkers[i];
-        if (w.state === 'out') { if (Math.hypot(w.tx - w.x, w.ty - w.y) < 0.1) { walkers.splice(i, 1); continue; } move(w, w.tx - w.x, w.ty - w.y, Math.min(2 * dt, Math.hypot(w.tx - w.x, w.ty - w.y)), false); continue; }
+        if (w.state === 'out') { if (Math.hypot(w.tx - w.x, w.ty - w.y) < 0.1 || !move(w, w.tx - w.x, w.ty - w.y, Math.min(2 * dt, Math.hypot(w.tx - w.x, w.ty - w.y)), !blocked(w.x, w.y))) { walkers.splice(i, 1); continue; } continue; }
         if (w.wait > 0) { w.wait -= dt; w.moving = false; continue; }
         if (Math.hypot(w.tx - w.x, w.ty - w.y) < 0.08) { w.tx = w.zone.x + 0.3 + Math.random() * (w.zone.w - 0.6); w.ty = w.zone.y + 0.3 + Math.random() * (w.zone.d - 0.6); w.wait = Math.random() * 3; }
-        else move(w, w.tx - w.x, w.ty - w.y, Math.min(1.5 * dt, Math.hypot(w.tx - w.x, w.ty - w.y)), false);
+        else if (!move(w, w.tx - w.x, w.ty - w.y, Math.min(1.5 * dt, Math.hypot(w.tx - w.x, w.ty - w.y)), true)) { w.tx = w.x; w.ty = w.y; w.wait = 0.5; }
       }
       // queues: keep customers lining up at queue stations
       for (const pad of scene.pads) {
         const st = pad.station; if (!st || st.type !== 'queue') continue;
         const q = queues[pad.id]; const active = sh.shift?.jobId === st.job;
-        const want = active ? 4 : 2;
+        const want = active ? 3 : 1;
         if (q.length < want && Math.random() < dt * 0.8) q.push({ look: randLook(now + q.length), x: st.spawn![0], y: st.spawn![1], tx: 0, ty: 0, zone: { x: 0, y: 0, w: 0, d: 0 }, dir: 'nw', phase: 0, moving: false, wait: 0, state: 'wait', station: pad.id });
         const c = centre(pad); const [qx, qy] = st.queueDir!;
         q.forEach((w, i) => { w.tx = c.x + qx * (1.05 + i * 0.75); w.ty = c.y + qy * (1.05 + i * 0.75); const d = Math.hypot(w.tx - w.x, w.ty - w.y); if (d > 0.02) move(w, w.tx - w.x, w.ty - w.y, Math.min(1.8 * dt, d), false); else { w.moving = false; w.dir = dirFrom(c.x - w.x, c.y - w.y); } });
@@ -430,25 +432,27 @@ export default function World() {
       // route marker
       if (route && !useShift.getState().choice) { const st = scene.pads.find(q => q.id === route.station)?.station; if (st) { const [cx, cy] = st.route![route.idx]; const b = Math.sin(now / 200) * 3; ctx.fillStyle = 'rgba(250,204,21,0.5)'; ctx.beginPath(); ctx.ellipse(sx(cx, cy), sy(cx, cy), 22, 11, 0, 0, 7); ctx.fill(); text(ctx, '🔦', sx(cx, cy), sy(cx, cy) - 26 + b, '20px system-ui', '#000'); } }
 
-      type D = { f: Foot; draw: () => void };
+      type D = { f: Foot; h: number; r?: number; draw: () => void };
       const list: D[] = [];
       const pt = (x: number, y: number): Foot => ({ x, y, w: 0, d: 0 });
-      for (const pr of scene.props) list.push({ f: footOf(pr), draw: () => drawProp(ctx, pr, now) });
-      for (const pad of scene.pads) if (pad.kind === 'cash') { const n = shiftNow.cash[pad.id] ?? 0; if (n) { const c = centre(pad); list.push({ f: pt(c.x, c.y), draw: () => cashStack(ctx, c.x, c.y, n) }); } }
+      for (const pr of scene.props) list.push({ f: footOf(pr), h: pr.kind === 'building' ? 420 : 160, r: pr.w === undefined ? 30 : 0, draw: () => drawProp(ctx, pr, now) });
+      for (const pad of scene.pads) if (pad.kind === 'cash') { const n = shiftNow.cash[pad.id] ?? 0; if (n) { const c = centre(pad); list.push({ f: pt(c.x, c.y), h: 40, r: 20, draw: () => cashStack(ctx, c.x, c.y, n) }); } }
       const mission = MISSIONS.find(m => !g.flags[m.flag]);
-      for (const a of npcs) list.push({ f: pt(a.x, a.y), draw: () => { drawPerson(ctx, a.look, sx(a.x, a.y), sy(a.x, a.y), a.dir, a.phase, a.moving, { artKey: a.id, sitting: a.sit, anim: a.moving ? undefined : a.sit ? (a.busy ? 'sitwork' : 'sit') : a.bubble && a.bubble.until > now ? 'talk' : undefined }); if (a.talk && z > 0.6) nameTag(ctx, a.name, sx(a.x, a.y), sy(a.x, a.y) - 60, '#3d1499'); if (a.bubble && a.bubble.until > now) { if ([...a.bubble.text].length <= 2) emote(ctx, a.bubble.text, sx(a.x, a.y), sy(a.x, a.y) - (a.sit ? 62 : 80), now, a.bubble.until); else bubble(ctx, a.bubble.text, sx(a.x, a.y), sy(a.x, a.y) - 76); } if (mission?.npc === a.id) marker(ctx, sx(a.x, a.y), sy(a.x, a.y) - 80, now); } });
-      for (const w of walkers) list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
-      for (const q of Object.values(queues)) for (const w of q) list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
-      if (askWalker) { const w = askWalker; list.push({ f: pt(w.x, w.y), draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving, { anim: !w.moving && askReady ? 'talk' : undefined }) }); }
+      for (const a of npcs) list.push({ f: pt(a.x, a.y), h: 110, r: 32, draw: () => { drawPerson(ctx, a.look, sx(a.x, a.y), sy(a.x, a.y), a.dir, a.phase, a.moving, { artKey: a.id, sitting: a.sit, anim: a.moving ? undefined : a.sit ? (a.busy ? 'sitwork' : 'sit') : a.bubble && a.bubble.until > now ? 'talk' : undefined }); if (a.talk && z > 0.6) nameTag(ctx, a.name, sx(a.x, a.y), sy(a.x, a.y) - 60, '#3d1499'); if (a.bubble && a.bubble.until > now) { if ([...a.bubble.text].length <= 2) emote(ctx, a.bubble.text, sx(a.x, a.y), sy(a.x, a.y) - (a.sit ? 62 : 80), now, a.bubble.until); else bubble(ctx, a.bubble.text, sx(a.x, a.y), sy(a.x, a.y) - 76); } if (mission?.npc === a.id) marker(ctx, sx(a.x, a.y), sy(a.x, a.y) - 80, now); } });
+      for (const w of walkers) list.push({ f: pt(w.x, w.y), h: 110, r: 32, draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
+      for (const q of Object.values(queues)) for (const w of q) list.push({ f: pt(w.x, w.y), h: 110, r: 32, draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving) });
+      if (askWalker) { const w = askWalker; list.push({ f: pt(w.x, w.y), h: 110, r: 32, draw: () => drawPerson(ctx, w.look, sx(w.x, w.y), sy(w.x, w.y), w.dir, w.phase, w.moving, { anim: !w.moving && askReady ? 'talk' : undefined }) }); }
       const carry = shiftNow.carry;
-      list.push({ f: pt(player.x, player.y), draw: () => {
-        const ppx = sx(player.x, player.y), ppy = sy(player.x, player.y);
+      const ppx = sx(player.x, player.y), ppy = sy(player.x, player.y);
+      const drawPlayer = () => drawPerson(ctx, { ...g.look, outfit: g.outfit }, ppx, ppy, player.dir, player.phase, player.moving, { artKey: 'player', carry: carry ? { kind: carry.kind, n: carry.n } : undefined, sitting: player.sitting, anim: player.moving ? undefined : playerAnim });
+      list.push({ f: pt(player.x, player.y), h: 110, r: 32, draw: () => {
         ctx.fillStyle = 'rgba(250,204,21,0.9)'; ctx.beginPath(); ctx.ellipse(ppx, ppy, 13, 6.5, 0, 0, 7); ctx.fill();
-        drawPerson(ctx, { ...g.look, outfit: g.outfit }, ppx, ppy, player.dir, player.phase, player.moving, { artKey: 'player', carry: carry ? { kind: carry.kind, n: carry.n } : undefined, sitting: player.sitting, anim: player.moving ? undefined : playerAnim });
-        nameTag(ctx, g.profile.first || 'You', ppx, ppy - 62, '#c2410c');
+        drawPlayer();
       } });
-      list.sort((a, b) => depthCompare(a.f, b.f));
-      for (const d of list) d.draw();
+      for (const d of depthSort(list)) d.draw();
+      // see-through ghost so you never lose yourself behind a building, then the name on top
+      ctx.save(); ctx.globalAlpha = 0.32; drawPlayer(); ctx.restore();
+      nameTag(ctx, g.profile.first || 'You', ppx, ppy - 62, '#c2410c');
       if (picked && scene.props.includes(picked)) {
         const poly = silhouette(picked); const pulse = 0.6 + Math.sin(now / 160) * 0.4;
         ctx.save(); ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(250,204,21,0.9)'; ctx.shadowBlur = 18 * pulse;

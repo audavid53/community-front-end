@@ -1,3 +1,4 @@
+import type { Look } from '../types';
 export const SKIN_TONES = ['#f1c9a5', '#d9a47a', '#b97a4f', '#965c38', '#6f4126', '#4a2a18'];
 export const HAIR_COLORS = ['#1b1210', '#3b2418', '#6b3f22', '#b9822f', '#5b2a86', '#d3d3d3'];
 
@@ -35,3 +36,12 @@ export const PLAYER_PRESETS: { sprite: string; name: string; body: 'a' | 'b'; sk
   { sprite: 'amara', name: 'Braids', body: 'b', skin: 3 },
   { sprite: 'zainab', name: 'Hijab', body: 'b', skin: 2 },
 ];
+
+/** MVP: everyone in the world is one of the four painted characters (matched to body build). */
+export function withPreset(look: Look, seed: string | number): Look {
+  if (look.sprite) return look;
+  let h = 0; for (const c of String(seed)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const pool = PLAYER_PRESETS.filter(p => p.body === look.body);
+  const p = (pool.length ? pool : PLAYER_PRESETS)[h % (pool.length || PLAYER_PRESETS.length)];
+  return { ...look, sprite: p.sprite };
+}

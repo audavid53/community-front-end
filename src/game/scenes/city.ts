@@ -77,10 +77,9 @@ export const CITY: Scene = {
   ],
   npcs: [
     { id: 'tobi', x: 23.6, y: 24.6, r: 0.6 },
-    { id: 'daniel', x: 19, y: 24.8, r: 2.2 },
-    { id: 'femi', x: 35.6, y: 13.6, r: 1.6 },
-    { id: 'tunde', x: 39, y: 23.6, r: 1.2 },
-    { id: 'babafemi', x: 19.6, y: 36.8, r: 0.3 },
+    { id: 'kene', x: 19, y: 24.8, r: 2.2 },
+    { id: 'zainab', x: 35.6, y: 13.6, r: 1.6 },
+    { id: 'amara', x: 39, y: 23.6, r: 1.2 },
   ],
   spawn: { x: 25, y: 27 },
   areas: [
