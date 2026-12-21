@@ -13,11 +13,11 @@ import { SKIN_TONES, HAIR_COLORS, HAIR_STYLES, outfitById } from '../data/looks'
 export type Dir8 = 's' | 'se' | 'e' | 'ne' | 'n' | 'nw' | 'w' | 'sw';
 export type Anim = 'idle' | 'walk' | 'work' | 'talk' | 'wave' | 'carry' | 'carryidle' | 'sit' | 'sitwork' | 'tired' | 'phone' | 'cheer';
 type Rect = [number, number, number, number, number, number]; // atlas x, y, w, h, offset x, offset y in cell
-interface Combo { spec: { body: string; hair: string; hat?: string }; layers: string[]; frames: Record<string, Record<string, Record<string, Rect>[]>> }
+interface Combo { spec: { body?: string; hair?: string; hat?: string; imported?: boolean }; layers: string[]; frames: Record<string, Record<string, Record<string, Rect>[]>>; untinted?: boolean }
 interface Manifest { cell: { w: number; h: number; footX: number; footY: number }; fps: Record<string, number>; combos: Record<string, Combo> }
 
 const BASE = '/assets/arena/people/';
-const ORDER = ['shoes', 'legs', 'top', 'skin', 'face', 'hair', 'hat', 'prop'];
+const ORDER = ['back', 'char', 'shoes', 'legs', 'top', 'skin', 'face', 'hair', 'hat', 'prop'];
 const UNTINTED = new Set(['face', 'prop']);
 const MIRROR: Partial<Record<Dir8, Dir8>> = { sw: 'se', w: 'e', nw: 'ne' };
 
@@ -48,6 +48,7 @@ const comboLoaded = (id: string) => manifest?.combos[id]?.layers.every(l => atla
 
 /** Which rendered body + hair combination, and the tints, for a look. */
 export function lookToCombo(look: Look): { id: string; tints: Record<string, string> } {
+  if (look.sprite && manifest?.combos[look.sprite]) return { id: look.sprite, tints: {} };
   const o = outfitById(look.outfit);
   const hair = HAIR_STYLES[look.hair]?.id ?? 'lowcut';
   const b = look.body === 'b';
@@ -87,7 +88,7 @@ function composite(comboId: string, tints: Record<string, string>, anim: string,
     const r = fr[layer]; if (!r) continue;
     const img = atlases.get(comboId + '/' + layer); if (!img) continue;
     const [ax, ay, rw, rh, ox, oy] = r;
-    if (UNTINTED.has(layer) || !tints[layer]) { o.drawImage(img, ax, ay, rw, rh, ox, oy, rw, rh); continue; }
+    if (c.untinted || UNTINTED.has(layer) || !tints[layer]) { o.drawImage(img, ax, ay, rw, rh, ox, oy, rw, rh); continue; }
     // tint: multiply the grey layer by the colour, keep the layer's alpha
     tmp.width = rw; tmp.height = rh;
     tctx.globalCompositeOperation = 'source-over';
@@ -119,7 +120,11 @@ export function drawSpritePerson(ctx: CanvasRenderingContext2D, look: Look, px: 
   if (!comboLoaded(id)) return false;
   const src = MIRROR[dir] ?? dir;
   const flip = !!MIRROR[dir];
-  const frames = manifest.combos[id].frames[anim]?.[src];
+  const all = manifest.combos[id].frames;
+  let use: string = anim;
+  if (!all[use]?.[src]?.length) { use = anim === 'carry' ? 'walk' : 'idle'; if (!all[use]?.[src]?.length) { use = 'walk'; frame = 0; } }
+  anim = use as Anim;
+  const frames = all[anim]?.[src];
   if (!frames?.length) return false;
   const f = ((Math.floor(frame) % frames.length) + frames.length) % frames.length;
   const key = id + '|' + Object.values(tints).join('') + '|' + anim + '|' + src + '|' + f;

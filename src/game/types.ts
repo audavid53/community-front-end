@@ -9,6 +9,7 @@ export interface Look {
   hairColor: number; // index into HAIR_COLORS
   outfit: string;    // outfit id from OUTFITS
   body: 'a' | 'b';   // two neutral silhouettes (a: straight, b: curved)
+  sprite?: string;   // an imported character sheet (tools/blockout/import_layers.py) instead of the layered base
 }
 
 export interface Profile {

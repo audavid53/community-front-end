@@ -155,6 +155,7 @@ function headSize(root) {
 export const HAIR = {
   // 'native' keeps the model's own hair; the rest replace it with a blockout shape
   native: () => null,
+  none: () => null, // bald mannequin for generation templates
   lowcut: (s) => blob(0.17 * s, 0.1 * s, 0.18 * s, 0.85),
   afro: (s) => blob(0.24 * s, 0.21 * s, 0.24 * s, 0.85, 18),
   puff: (s) => { const gp = new THREE.Group(); gp.add(blob(0.17 * s, 0.11 * s, 0.18 * s)); const p = blob(0.11 * s, 0.11 * s, 0.11 * s); p.position.set(0, 0.17 * s, -0.08 * s); gp.add(p); return gp; },
@@ -169,8 +170,8 @@ export const HAIR = {
 };
 // vertical offset (in head units) where each blockout hair sits on the skull
 // offsets from the head bone (base of the skull) in head units; +y up, +z toward the face
-const HAIR_Y = { long: 0.2, lowcut: 0.2, afro: 0.21, puff: 0.2, braids: 0.2, gele: 0.3, hijab: 0.17 };
-const HAIR_Z = { long: -0.03, lowcut: -0.02, afro: -0.04, puff: -0.03, braids: -0.03, gele: -0.03, hijab: -0.08 };
+const HAIR_Y = { none: 0, long: 0.2, lowcut: 0.2, afro: 0.21, puff: 0.2, braids: 0.2, gele: 0.3, hijab: 0.17 };
+const HAIR_Z = { none: 0, long: -0.03, lowcut: -0.02, afro: -0.04, puff: -0.03, braids: -0.03, gele: -0.03, hijab: -0.08 };
 const HEAD_SIZE = { a: 1.15, b: 1.12 }; // world size of one head unit for each build
 
 export const PROPS = {
@@ -404,6 +405,48 @@ export async function renderSheet(spec, opts = {}) {
     images[layer] = c.toDataURL('image/webp', 0.92);
   }
   return { cell: CELL, fps: Object.fromEntries(anims.map((a) => [a, ANIMS[a].fps])), images, frames };
+}
+
+/** Layer colours for the colour-coded part map (flat, unlit) used as a guide for image generation. */
+export const ID_COLORS = { skin: '#f2a37a', face: '#3a1f1a', hair: '#6a3fd6', hat: '#ffd23f', top: '#29b6f6', legs: '#2e7d32', shoes: '#e53935', prop: '#ff8f00' };
+const BASE_TINT = { skin: '#9a6444', hair: '#2a2220', top: '#dcdcdc', legs: '#6a7080', shoes: '#33333a', hat: '#dcdcdc' };
+
+/** One animation as a plain grid: rows = directions (s, se, e, ne, n), columns = frames.
+ *  mode 'shaded' = neutral lit mannequin, 'idmap' = flat colour per layer. Returns a PNG data URL. */
+export async function renderGrid(spec, anim, mode = 'shaded', zoom = 2, bg = null) {
+  const C = { w: CELL.w * zoom, h: CELL.h * zoom, footX: CELL.footX * zoom, footY: CELL.footY * zoom };
+  renderer.setSize(C.w, C.h); frameCamera(C, PX_PER_M * zoom);
+  const root = await buildPerson(spec);
+  holder.clear(); holder.add(root);
+  const A = ANIMS[anim]; const clip = clips[A.clip];
+  const mixer = new THREE.AnimationMixer(root); mixer.clipAction(clip).play();
+  if (A.prop) { const [bn, pos, rot] = PROP_BONE[A.prop]; const s = root.userData.headS; const p = PROPS[A.prop](); p.scale.setScalar(s); p.position.set(pos[0] * s, pos[1] * s, pos[2] * s); p.rotation.set(...rot); p.traverse((o) => { if (o.isMesh) o.material.userData.layer = 'prop'; }); root.userData.bones[bn].add(p); }
+  setLayerVisibility(root, 'all');
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const swap = (m) => {
+      const L = m.userData.layer || 'top';
+      if (mode === 'idmap') { const b = new THREE.MeshBasicMaterial({ color: ID_COLORS[L] }); b.userData = m.userData; b.visible = m.visible; return b; }
+      const c = BASE_TINT[L]; if (c) m.color.multiply(new THREE.Color(c)); return m;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
+  });
+  const out = document.createElement('canvas'); out.width = C.w * A.frames; out.height = C.h * DIRS.length;
+  const x = out.getContext('2d');
+  if (bg) { x.fillStyle = bg; x.fillRect(0, 0, out.width, out.height); }
+  DIRS.forEach((dir, r) => {
+    const [fx, fz] = FACE[dir]; root.rotation.y = Math.atan2(fx, fz);
+    for (let f = 0; f < A.frames; f++) {
+      const t = f / A.frames; mixer.setTime(t * clip.duration);
+      for (const [n, sc] of Object.entries(root.userData.restScale)) root.userData.bones[n].scale.copy(sc);
+      const { drop, hop } = applyPose(root, A.pose, t); root.position.y = (root.userData.lift || 0) - drop + hop;
+      root.updateMatrixWorld(true);
+      renderer.render(scene, cam);
+      x.drawImage(renderer.domElement, f * C.w, r * C.h);
+    }
+  });
+  renderer.setSize(CELL.w, CELL.h);
+  return { url: out.toDataURL('image/png'), cell: C, frames: A.frames, dirs: DIRS, fps: A.fps };
 }
 
 /** Quick full-colour preview of one pose (all layers, real tints) for checking proportions. */
