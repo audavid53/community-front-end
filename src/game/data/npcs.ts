@@ -9,6 +9,8 @@ export const NPCS: NpcDef[] = [
   { id: 'tobi', name: 'Tobi', role: 'Final-year student · your guide', x: 1080, y: 830, radius: 30, look: { skin: 3, hair: 0, hairColor: 0, outfit: 'tee_green', body: 'a' },
     lines: ['Welcome to the Career Arena! I\'m Tobi, final year at Compass University.', 'Rule one here: watch your energy bar. Work that fits you costs less. Work that doesn\'t will drain you fast.', 'First goal? Get a phone. Without one you can only talk to people standing next to you. Check the price at Eko Shopping Plaza, east side.'],
     reply: 'Abeg, check the job board by the fountain if you need coins.', tip: 'Lagoonview College (west) is hiring a Security Officer and a Junior Teacher.' },
+  { id: 'kene', name: 'Kene', role: 'Junior draftsperson', x: 980, y: 860, radius: 140, look: { skin: 4, hair: 1, hairColor: 0, outfit: 'tee_green', body: 'a', sprite: 'kene' },
+    lines: ['I draw building plans for a small firm in Yaba. Junior draftsperson, first year.', 'Give me a ruler and a quiet desk and I forget to eat. Meetings? Those drain me.'], reply: 'Measure twice, draw once.' },
   { id: 'daniel', name: 'Emeka', role: 'Job seeker', x: 860, y: 900, radius: 90, look: { skin: 4, hair: 3, hairColor: 0, outfit: 'hoodie', body: 'a' },
     lines: ['I took the highest-paying shift I could find. Two days in and I\'m tired all the time.', 'Maybe money isn\'t the only thing to look at...'], reply: 'Have you tried the bank\'s reception? They let you look around.' },
   { id: 'zainab', name: 'Zainab', role: 'Student · Cafe regular', x: 300, y: 1000, radius: 40, look: { skin: 2, hair: 7, hairColor: 0, outfit: 'kaftan', body: 'b' },

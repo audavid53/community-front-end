@@ -20,6 +20,11 @@ export default function App() {
     Promise.all([loadManifest(), loadPeople()]).finally(() => setReady(true));
     // Coming back from the onboarding: refresh the profile (name, age group, admission status).
     const params = new URLSearchParams(location.search);
+    // Preview an imported character sheet on the player: ?sprite=kene (empty value goes back to the layered base).
+    if (params.has('sprite')) {
+      const sprite = params.get('sprite') || undefined;
+      useGame.setState(s => ({ look: { ...s.look, sprite } }));
+    }
     if (params.get('from') === 'onboarding') {
       const ob = readOnboarding();
       if (ob) useGame.setState(s => ({ profile: { ...s.profile, ...ob, first: s.created && s.profile.first ? s.profile.first : ob.first ?? '' } }));
