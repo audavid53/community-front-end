@@ -35,7 +35,6 @@ export default function Hud() {
             {g.energy < max && <div className="regen">+1 in {secsToNext >= 60 ? Math.ceil(secsToNext / 60) + ' min' : secsToNext + 's'}</div>}
           </div>
         </button>
-        <FloorBar />
         <div className="hud-right">
           <CoinPill coins={g.coins} />
           <button className={'icon-btn' + (checkedIn ? '' : ' glow')} onClick={() => g.setPanel({ kind: 'checkin' })} aria-label="Daily energy check-in">🔥{g.streak > 0 && <b className="badge soft">{g.streak}</b>}</button>
@@ -52,6 +51,7 @@ export default function Hud() {
       {low && <div className="low-banner">{g.energy < 1 ? 'Out of energy. Eat, rest on a bench, sit with people at the Cafe, or come back later.' : 'Energy is low. Refuel before more work.'}</div>}
       <BottomCards />
       <Decision />
+      <FloorBar />
       <TapMenu />
       {near && <button className="prompt" onClick={requestInteract}><kbd>E</kbd>{near.label}</button>}
       <Toasts />
@@ -81,6 +81,8 @@ function FloorBar() {
             <small>Jump to</small>
             {sc.areas.map(a => <button key={a.name} onClick={() => go(a.x, a.y)}><span>{a.icon}</span>{a.name}</button>)}
             {scene !== 'city' && <button onClick={() => go(0, 0, 'city')}><span>🏙️</span>Back to the city</button>}
+            <span className="fb-drop-sep" />
+            <button className="fb-reset" onClick={() => { if (window.confirm('Start over? This clears your character and all progress on this device.')) { useGame.getState().reset(); location.reload(); } }}><span>↺</span>Start over</button>
           </div>
         )}
       </div>

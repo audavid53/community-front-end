@@ -192,7 +192,7 @@ kbd { font: 700 11px system-ui; background: #fff; color: var(--purple); border-r
 .profile-left .card { display: grid; text-align: center; width: 100%; }
 
 /* ---------- floor bar (zoom + jump) ---------- */
-.floorbar { position: absolute; left: 50%; transform: translateX(-50%); top: 0; display: flex; align-items: center; gap: 2px; background: rgba(30,22,48,.92); color: #fff; border-radius: 14px; padding: 4px; box-shadow: var(--shadow); z-index: 5; }
+.floorbar { position: absolute; right: 12px; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 2px; background: rgba(30,22,48,.92); color: #fff; border-radius: 14px; padding: 4px; box-shadow: var(--shadow); z-index: 5; }
 .fb-btn { height: 34px; min-width: 34px; border: 0; background: transparent; color: #fff; border-radius: 10px; font-weight: 800; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; }
 .fb-btn:hover { background: rgba(255,255,255,.14); }
 .fb-btn.wide { font-size: 13px; }
@@ -200,11 +200,12 @@ kbd { font: 700 11px system-ui; background: #fff; color: var(--purple); border-r
 .fb-sep { width: 1px; height: 20px; background: rgba(255,255,255,.2); margin: 0 2px; }
 .fb-zoom { display: flex; border-radius: 10px; }
 .fb-menu { position: relative; }
-.fb-drop { position: absolute; top: 42px; left: 0; min-width: 220px; background: rgba(30,22,48,.97); border-radius: 14px; padding: 8px; display: grid; gap: 2px; box-shadow: var(--shadow); }
+.fb-drop { position: absolute; bottom: 44px; left: 0; min-width: 220px; background: rgba(30,22,48,.97); border-radius: 14px; padding: 8px; display: grid; gap: 2px; box-shadow: var(--shadow); }
 .fb-drop small { color: rgba(255,255,255,.55); font-weight: 800; text-transform: uppercase; font-size: 10px; letter-spacing: .08em; padding: 4px 8px; }
 .fb-drop button { border: 0; background: transparent; color: #fff; text-align: left; padding: 8px 10px; border-radius: 10px; font-weight: 700; font-size: 14px; display: flex; gap: 10px; }
 .fb-drop button:hover { background: rgba(255,255,255,.12); }
-.hud-top .floorbar { position: relative; left: auto; transform: none; }
+.fb-drop-sep { height: 1px; background: rgba(255,255,255,.15); margin: 4px 6px; }
+.fb-drop button.fb-reset { color: #fca5a5; }
 
 /* ---------- tutorial coach card ---------- */
 .coach { position: absolute; left: 12px; bottom: max(16px, env(safe-area-inset-bottom)); width: min(330px, calc(100% - 24px)); background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(34,20,48,.3); border-top: 5px solid var(--purple); z-index: 6; animation: rise .25s; }
@@ -234,10 +235,9 @@ kbd { font: 700 11px system-ui; background: #fff; color: var(--purple); border-r
 .iso-map-me { animation: pulse 1.2s infinite; }
 
 @media (max-width: 640px) {
-  .floorbar { top: auto; }
+  .fb-name { display: none; }
+  .prompt { bottom: max(76px, calc(env(safe-area-inset-bottom) + 60px)); }
   .hud-top { flex-wrap: wrap; }
-  .hud-top .floorbar { order: 3; margin: 0 auto; }
-  .fb-name { max-width: 110px; }
   .shiftbar { top: auto; bottom: 150px; right: 10px; width: 170px; }
   .coach { top: 150px; bottom: auto; }
   .zone-card { bottom: 150px; }
