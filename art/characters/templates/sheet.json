@@ -1,0 +1,444 @@
+{
+  "background": "#ff00ff",
+  "directions": [
+    "s",
+    "se",
+    "e",
+    "ne",
+    "n"
+  ],
+  "sheets": {
+    "a_walk": {
+      "anim": "walk",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 12,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "a_idle": {
+      "anim": "idle",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 6,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "a_work": {
+      "anim": "work",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 9,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "a_talk": {
+      "anim": "talk",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 8,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "a_sit": {
+      "anim": "sit",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 6,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "a_sitwork": {
+      "anim": "sitwork",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 8,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "a_carry": {
+      "anim": "carry",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 12,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "a_carryidle": {
+      "anim": "carryidle",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 6,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "a_phone": {
+      "anim": "phone",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 6,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "a_tired": {
+      "anim": "tired",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 5,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "a_wave": {
+      "anim": "wave",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 6,
+      "fps": 9,
+      "size": {
+        "w": 1728,
+        "h": 2080
+      }
+    },
+    "a_cheer": {
+      "anim": "cheer",
+      "build": "a",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 10,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "b_walk": {
+      "anim": "walk",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 12,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "b_idle": {
+      "anim": "idle",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 6,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "b_work": {
+      "anim": "work",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 9,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "b_talk": {
+      "anim": "talk",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 8,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "b_sit": {
+      "anim": "sit",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 6,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "b_sitwork": {
+      "anim": "sitwork",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 8,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "b_carry": {
+      "anim": "carry",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 12,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "b_carryidle": {
+      "anim": "carryidle",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 6,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "b_phone": {
+      "anim": "phone",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 6,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "b_tired": {
+      "anim": "tired",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 5,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    },
+    "b_wave": {
+      "anim": "wave",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 6,
+      "fps": 9,
+      "size": {
+        "w": 1728,
+        "h": 2080
+      }
+    },
+    "b_cheer": {
+      "anim": "cheer",
+      "build": "b",
+      "cell": {
+        "w": 288,
+        "h": 416
+      },
+      "anchor": {
+        "x": 144,
+        "y": 360
+      },
+      "frames": 8,
+      "fps": 10,
+      "size": {
+        "w": 2304,
+        "h": 2080
+      }
+    }
+  }
+}

@@ -114,49 +114,64 @@ function prepTarget(root) {
 }
 
 /** Pose `root` with library clip `name` at normalised time t (0..1). */
-export function applyUAL(root, name, t) {
+const UPPER = new Set(['Abdomen', 'Torso', 'Chest', 'Neck', 'Head', 'ShoulderL', 'UpperArmL', 'LowerArmL', 'WristL', 'ShoulderR', 'UpperArmR', 'LowerArmR', 'WristR']);
+
+/** Sample a library clip at normalised time t: source bone rotations (character space, from rest)
+ *  and the pelvis offset from rest. */
+function sample(name, t) {
   const clip = src.clips[name]; if (!clip) throw new Error('UAL clip not found: ' + name);
   if (src.clip !== clip) { src.mixer.stopAllAction(); src.action = src.mixer.clipAction(clip); src.action.play(); src.clip = clip; }
   src.mixer.setTime(t * clip.duration);
   src.scene.updateMatrixWorld(true);
   const sQInv = src.scene.getWorldQuaternion(new THREE.Quaternion()).invert();
   const sMInv = src.scene.matrixWorld.clone().invert();
+  const delta = {};
+  for (const n of ORDER) {
+    const s = MAP[n][0];
+    const cur = src.yaw.clone().multiply(charQ(src.bones[s], sQInv, new THREE.Quaternion()));
+    delta[n] = cur.multiply(_q2.copy(src.restQ[s]).invert());
+  }
+  const hip = charP(src.bones.pelvis, sMInv, new THREE.Vector3()).applyQuaternion(src.yaw).sub(src.hipRest);
+  return { delta, hip };
+}
+
+/** Pose `root` with library clip `name` at normalised time t (0..1).
+ *  `upper`: optional second clip for the spine, arms and head (e.g. hold a box while idling). */
+export function applyUAL(root, name, t, upper = null, upperT = t) {
+  const A = sample(name, t);
+  const U = upper ? sample(upper, upperT) : null;
   const T = prepTarget(root);
   const bones = root.userData.bones;
   root.updateMatrixWorld(true);
   const rootQ = root.getWorldQuaternion(new THREE.Quaternion());
-  // hips translation (character space -> target hips' parent space)
-  const sh = charP(src.bones.pelvis, sMInv, new THREE.Vector3()).applyQuaternion(src.yaw);
-  const off = sh.sub(src.hipRest).multiplyScalar(T.hipH / src.hipH);
+  // pelvis translation, scaled by hip height, applied to Body (which carries hips and legs)
+  const off = A.hip.clone().multiplyScalar(T.hipH / src.hipH);
   const want = T.bodyRest.clone().add(off).applyMatrix4(root.matrixWorld);
   const hp = bones.Body.parent; hp.updateMatrixWorld(true);
   bones.Body.position.copy(want.applyMatrix4(_m.copy(hp.matrixWorld).invert()));
   for (const n of ORDER) {
     const b = bones[n]; if (!b) continue;
-    const s = MAP[n][0];
     if (n === 'FootL' || n === 'FootR') {
       // feet stay at the shin ends, flat and pointing forward
       const shin = bones[n === 'FootL' ? 'LowerLegL' : 'LowerLegR']; shin.updateMatrixWorld(true);
       const w = T.footOff[n].clone().applyMatrix4(shin.matrixWorld);
       b.parent.updateMatrixWorld(true);
       b.position.copy(w.applyMatrix4(_m.copy(b.parent.matrixWorld).invert()));
-      const wq = rootQ.clone().multiply(T.footRest[n]); // flat and facing forward, as in the rest pose
+      const wq = rootQ.clone().multiply(T.footRest[n]);
       b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq));
       b.updateMatrixWorld(true);
       continue;
     }
-    const cur = src.yaw.clone().multiply(charQ(src.bones[s], sQInv, _q));
-    const delta = cur.multiply(_q2.copy(src.restQ[s]).invert());
-    const desired = delta.multiply(T.aligned[n]);           // character space
-    const world = rootQ.clone().multiply(desired);
+    let d = A.delta[n];
+    if (U && UPPER.has(n)) {
+      // upper clip's pose relative to its own pelvis, carried by this clip's pelvis
+      const pA = A.delta.Hips, pU = U.delta.Hips;
+      d = pA.clone().multiply(pU.clone().invert()).multiply(U.delta[n]);
+    }
+    const world = rootQ.clone().multiply(d.clone().multiply(T.aligned[n]));
     b.parent.updateMatrixWorld(true);
     const pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
     b.quaternion.copy(pq.invert().multiply(world));
-    if (n === 'FootL' || n === 'FootR') {
-      const shin = bones[n === 'FootL' ? 'LowerLegL' : 'LowerLegR']; shin.updateMatrixWorld(true);
-      const w = T.footOff[n].clone().applyMatrix4(shin.matrixWorld);
-      b.position.copy(w.applyMatrix4(_m.copy(b.parent.matrixWorld).invert()));
-    }
     b.updateMatrixWorld(true);
   }
 }

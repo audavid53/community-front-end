@@ -178,7 +178,7 @@ const HAIR_Z = { none: 0, long: -0.03, lowcut: -0.02, afro: -0.04, puff: -0.03, 
 const HEAD_SIZE = { a: 1.15, b: 1.12 }; // world size of one head unit for each build
 
 export const PROPS = {
-  box: () => { const m = box(0.36, 0.26, 0.3, makeMat('#c69a5c')); return m; },
+  box: () => { const m = box(0.36, 0.26, 0.3, makeMat('#c69a5c')); m.name = 'prop_box'; return m; },
   tray: () => { const gp = new THREE.Group(); gp.add(box(0.42, 0.03, 0.3, makeMat('#d9d4cc'))); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.1, 10), makeMat('#ffffff')); c.position.set(0.08, 0.065, 0); gp.add(c); const c2 = c.clone(); c2.position.set(-0.1, 0.065, 0.04); gp.add(c2); return gp; },
   phone: () => box(0.07, 0.14, 0.015, makeMat('#22242c')),
   clipboard: () => { const gp = new THREE.Group(); gp.add(box(0.2, 0.27, 0.015, makeMat('#a87b4a'))); const p = box(0.17, 0.22, 0.004, makeMat('#ffffff')); p.position.z = 0.01; gp.add(p); return gp; },
@@ -226,13 +226,13 @@ const ANIMS = {
   work:      { clip: 'Idle_Neutral', ual: 'PickUp_Table', frames: 8, loop: true, fps: 9 },
   talk:      { clip: 'Idle_Neutral', ual: 'Idle_Talking_Loop', frames: 8, loop: true, fps: 8 },
   wave:      { clip: 'Wave', frames: 6, loop: true, fps: 9 },
-  carry:     { clip: 'Walk', frames: 8, loop: true, fps: 12, pose: 'carry', prop: 'box' },
-  carryidle: { clip: 'Idle_Neutral', frames: 4, loop: true, fps: 5, pose: 'carry', prop: 'box' },
+  carry:     { clip: 'Idle_Neutral', ual: 'Walk_Carry_Loop', frames: 8, loop: true, fps: 12, prop: 'box' },
+  carryidle: { clip: 'Idle_Neutral', ual: 'Idle_Loop', ualUpper: 'Walk_Carry_Loop', ualUpperT: 0, frames: 8, loop: true, fps: 6, prop: 'box' },
   sit:       { clip: 'Idle_Neutral', ual: 'Sitting_Idle_Loop', frames: 8, loop: true, fps: 6 },
   sitwork:   { clip: 'Idle_Neutral', ual: 'Sitting_Talking_Loop', frames: 8, loop: true, fps: 8 },
-  tired:     { clip: 'Idle_Neutral', frames: 4, loop: true, fps: 4, pose: 'tired' },
+  tired:     { clip: 'Idle_Neutral', ual: 'Idle_Loop', frames: 8, loop: true, fps: 5, pose: 'tired' },
   phone:     { clip: 'Idle_Neutral', ual: 'Idle_TalkingPhone_Loop', frames: 8, loop: true, fps: 6, prop: 'phone' },
-  cheer:     { clip: 'Idle_Neutral', frames: 8, loop: true, fps: 10, pose: 'cheer' },
+  cheer:     { clip: 'Idle_Neutral', ual: 'Idle_Loop', frames: 8, loop: true, fps: 10, pose: 'cheer' },
 };
 export const ANIM_NAMES = Object.keys(ANIMS);
 const R = THREE.MathUtils.degToRad;
@@ -281,7 +281,15 @@ function poseFrame(root, mixer, A, t) {
   const clip = clips[A.clip];
   mixer.setTime(t * clip.duration);
   for (const [n, sc] of Object.entries(root.userData.restScale)) root.userData.bones[n].scale.copy(sc);
-  if (A.ual) applyUAL(root, A.ual, t);
+  if (A.ual) applyUAL(root, A.ual, t, A.ualUpper || null, A.ualUpperT ?? t);
+  // a carried box sits between the hands
+  const box = root.getObjectByName('prop_box');
+  if (box && A.ual) {
+    const b = root.userData.bones; root.updateMatrixWorld(true);
+    const l = b.WristL.getWorldPosition(new THREE.Vector3()), r = b.WristR.getWorldPosition(new THREE.Vector3());
+    const mid = l.add(r).multiplyScalar(0.5); mid.y += 0.12;
+    box.parent.updateMatrixWorld(true); box.position.copy(box.parent.worldToLocal(mid));
+  }
   const r = applyPose(root, A.pose, t);
   root.position.y = (root.userData.lift || 0) - r.drop + r.hop;
   root.updateMatrixWorld(true);

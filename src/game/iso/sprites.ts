@@ -8,7 +8,7 @@
  * Composited frames are cached per look, so each frame is tinted once.
  */
 import type { Look } from '../types';
-import { SKIN_TONES, HAIR_COLORS, HAIR_STYLES, outfitById } from '../data/looks';
+import { SKIN_TONES, HAIR_COLORS, HAIR_STYLES, outfitById, PLAYER_PRESETS } from '../data/looks';
 
 export type Dir8 = 's' | 'se' | 'e' | 'ne' | 'n' | 'nw' | 'w' | 'sw';
 export type Anim = 'idle' | 'walk' | 'work' | 'talk' | 'wave' | 'carry' | 'carryidle' | 'sit' | 'sitwork' | 'tired' | 'phone' | 'cheer';
@@ -49,6 +49,12 @@ const comboLoaded = (id: string) => manifest?.combos[id]?.layers.every(l => atla
 /** Which rendered body + hair combination, and the tints, for a look. */
 export function lookToCombo(look: Look): { id: string; tints: Record<string, string> } {
   if (look.sprite && manifest?.combos[look.sprite]) return { id: look.sprite, tints: {} };
+  if (look.sprite && manifest) {
+    // a painted character that isn't delivered yet: stand in with one of the four players' sheets
+    let h = 0; for (const c of look.sprite) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const pool = PLAYER_PRESETS.filter(p => p.body === look.body && manifest!.combos[p.sprite]);
+    if (pool.length) return { id: pool[h % pool.length].sprite, tints: {} };
+  }
   const o = outfitById(look.outfit);
   const hair = HAIR_STYLES[look.hair]?.id ?? 'lowcut';
   const b = look.body === 'b';
