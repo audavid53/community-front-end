@@ -336,7 +336,8 @@ export default function World() {
       {
         const res = useShift.getState().choice?.result;
         if (res && res.stars === 3) cheerUntil = Math.max(cheerUntil, now + 1800);
-        const working = !!p && !player.moving && (p.kind === 'station' || p.kind === 'drop') && padTick > 0;
+        const working = !!p && !player.moving && (p.kind === 'station' || p.kind === 'drop') && padTick > 0 &&
+          !(p.station?.type === 'carry' && useShift.getState().carry?.station === p.id);
         playerAnim = cheerUntil > now ? 'cheer' : player.moving ? undefined : player.sitting ? (p?.kind === 'lesson' || p?.kind === 'course' ? 'sitwork' : 'sit') : working ? 'work' : p?.kind === 'buy' || p?.kind === 'topup' ? 'phone' : g.energy <= Math.max(3, g.maxEnergy() * 0.15) ? 'tired' : undefined;
       }
 
