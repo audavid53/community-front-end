@@ -19,3 +19,6 @@ text only, with no logos.
 - Quaternius (quaternius.com): modular animated characters used as the shared base body.
 - Kenney (kenney.nl): Furniture Kit, City Kit (Commercial), City Builder starter kit, Food Kit, Car Kit, Nature Kit.
   Taken from the CC0 copies in @netforge/asset-library-files and github.com/KenneyNL starter kits.
+
+## Animation
+- Universal Animation Library and Universal Animation Library 2 by Quaternius (CC0 1.0). Used for the sit, desk-work, work, talk and phone motions, retargeted onto the base body in tools/blockout/ual.js. Source files: tools/blockout/models/ual/.

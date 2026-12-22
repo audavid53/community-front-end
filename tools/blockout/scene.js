@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { loadUAL, applyUAL } from './ual.js';
 
 export const CELL = { w: 144, h: 208, footX: 72, footY: 180 }; // render cell (px); feet at footX/footY
 const PX_PER_M = 78;                                           // body is ~2.0 units tall -> ~156 px
@@ -117,6 +118,8 @@ export async function buildBody(body) {
   });
   // proportions
   const bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  root.userData.restPose = Object.fromEntries(Object.entries(bones).map(([n, b]) => [n, [b.quaternion.clone(), b.position.clone()]]));
+  await loadUAL(load);
   for (const [name, s] of Object.entries(BODY_SCALE[body])) {
     const b = bones[name]; if (!b) continue;
     if (Array.isArray(s)) b.scale.set(...s); else b.scale.setScalar(s);
@@ -214,20 +217,21 @@ export async function buildPerson(spec) {
 }
 
 // ---------- animation ----------
-// Clips from the shared library, plus pose overrides for the jobs the library lacks.
+// Clips from the base model, retargeted clips from the Universal Animation Library (`ual`, see
+// ual.js), plus pose overrides for anything neither has.
 // Override angles are applied on top of the clip each frame (bone-local rotations, radians).
 const ANIMS = {
   idle:      { clip: 'Idle_Neutral', frames: 8, loop: true, fps: 6 },
   walk:      { clip: 'Walk', frames: 8, loop: true, fps: 12 },
-  work:      { clip: 'Interact', frames: 6, loop: true, fps: 9 },
-  talk:      { clip: 'Idle_Neutral', frames: 6, loop: true, fps: 7, pose: 'talk' },
+  work:      { clip: 'Idle_Neutral', ual: 'PickUp_Table', frames: 8, loop: true, fps: 9 },
+  talk:      { clip: 'Idle_Neutral', ual: 'Idle_Talking_Loop', frames: 8, loop: true, fps: 8 },
   wave:      { clip: 'Wave', frames: 6, loop: true, fps: 9 },
   carry:     { clip: 'Walk', frames: 8, loop: true, fps: 12, pose: 'carry', prop: 'box' },
   carryidle: { clip: 'Idle_Neutral', frames: 4, loop: true, fps: 5, pose: 'carry', prop: 'box' },
-  sit:       { clip: 'Idle_Neutral', frames: 4, loop: true, fps: 3, pose: 'sit' },
-  sitwork:   { clip: 'Idle_Neutral', frames: 6, loop: true, fps: 8, pose: 'sitwork' },
+  sit:       { clip: 'Idle_Neutral', ual: 'Sitting_Idle_Loop', frames: 8, loop: true, fps: 6 },
+  sitwork:   { clip: 'Idle_Neutral', ual: 'Sitting_Talking_Loop', frames: 8, loop: true, fps: 8 },
   tired:     { clip: 'Idle_Neutral', frames: 4, loop: true, fps: 4, pose: 'tired' },
-  phone:     { clip: 'Idle_Neutral', frames: 4, loop: true, fps: 3, pose: 'phone', prop: 'phone' },
+  phone:     { clip: 'Idle_Neutral', ual: 'Idle_TalkingPhone_Loop', frames: 8, loop: true, fps: 6, prop: 'phone' },
   cheer:     { clip: 'Idle_Neutral', frames: 8, loop: true, fps: 10, pose: 'cheer' },
 };
 export const ANIM_NAMES = Object.keys(ANIMS);
@@ -269,6 +273,18 @@ function applyPose(root, poseName, t) {
     }
   }
   return { drop: p._drop || 0, hop: p._hop || 0 };
+}
+
+
+/** Pose the body for animation A at normalised time t: base clip, optional library clip, overrides. */
+function poseFrame(root, mixer, A, t) {
+  const clip = clips[A.clip];
+  mixer.setTime(t * clip.duration);
+  for (const [n, sc] of Object.entries(root.userData.restScale)) root.userData.bones[n].scale.copy(sc);
+  if (A.ual) applyUAL(root, A.ual, t);
+  const r = applyPose(root, A.pose, t);
+  root.position.y = (root.userData.lift || 0) - r.drop + r.hop;
+  root.updateMatrixWorld(true);
 }
 
 // ---------- rendering ----------
@@ -318,12 +334,7 @@ export async function renderPerson(spec, opts = {}) {
       root.rotation.y = Math.atan2(fx, fz);
       for (let f = 0; f < A.frames; f++) {
         const t = f / A.frames;
-        mixer.setTime(t * clip.duration);
-        // reset bone scales (clips may animate scale) and apply pose overrides
-        for (const [n, sc] of Object.entries(root.userData.restScale)) root.userData.bones[n].scale.copy(sc);
-        const { drop, hop } = applyPose(root, A.pose, t);
-        root.position.y = (root.userData.lift || 0) - drop + hop;
-        root.updateMatrixWorld(true);
+        poseFrame(root, mixer, A, t);
         for (const layer of LAYERS) {
           setLayerVisibility(root, layer);
           renderer.render(scene, cam);
@@ -373,12 +384,7 @@ export async function renderSheet(spec, opts = {}) {
       frames[anim][dir] = [];
       for (let f = 0; f < Aa.frames; f++) {
         const t = f / Aa.frames;
-        mixer.setTime(t * clip.duration);
-        for (const [n, sc] of Object.entries(root.userData.restScale)) root.userData.bones[n].scale.copy(sc);
-        root.position.y = 0;
-        const { drop, hop } = applyPose(root, Aa.pose, t);
-        root.position.y = (root.userData.lift || 0) - drop + hop;
-        root.updateMatrixWorld(true);
+        poseFrame(root, mixer, Aa, t);
         const entry = {};
         for (const layer of LAYERS) {
           setLayerVisibility(root, layer);
@@ -437,10 +443,7 @@ export async function renderGrid(spec, anim, mode = 'shaded', zoom = 2, bg = nul
   DIRS.forEach((dir, r) => {
     const [fx, fz] = FACE[dir]; root.rotation.y = Math.atan2(fx, fz);
     for (let f = 0; f < A.frames; f++) {
-      const t = f / A.frames; mixer.setTime(t * clip.duration);
-      for (const [n, sc] of Object.entries(root.userData.restScale)) root.userData.bones[n].scale.copy(sc);
-      const { drop, hop } = applyPose(root, A.pose, t); root.position.y = (root.userData.lift || 0) - drop + hop;
-      root.updateMatrixWorld(true);
+      poseFrame(root, mixer, A, f / A.frames);
       renderer.render(scene, cam);
       x.drawImage(renderer.domElement, f * C.w, r * C.h);
     }
@@ -457,11 +460,10 @@ export async function preview(spec, anim = 'idle', dir = 's', t = 0, tint = {}, 
   holder.clear(); holder.add(root);
   const mixer = new THREE.AnimationMixer(root);
   const A = ANIMS[anim]; const clip = clips[A.clip];
-  mixer.clipAction(clip).play(); mixer.setTime(t * clip.duration);
-  for (const [n, sc] of Object.entries(root.userData.restScale)) root.userData.bones[n].scale.copy(sc);
+  mixer.clipAction(clip).play();
   const [fx, fz] = FACE[dir]; root.rotation.y = Math.atan2(fx, fz);
   if (A.prop) { const [bn, pos, rot] = PROP_BONE[A.prop]; const s = root.userData.headS; const p = PROPS[A.prop](); p.scale.setScalar(s); p.position.set(pos[0] * s, pos[1] * s, pos[2] * s); p.rotation.set(...rot); root.userData.bones[bn].add(p); }
-  const { drop, hop } = applyPose(root, spec.pose || A.pose, t); root.position.y = (root.userData.lift || 0) - drop + hop;
+  poseFrame(root, mixer, spec.pose ? { ...A, pose: spec.pose } : A, t);
   setLayerVisibility(root, 'all');
   root.traverse((o) => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => { const c = tint[m.userData.layer]; if (c) m.color.multiply(new THREE.Color(c)); }); });
   renderer.render(scene, cam);
@@ -471,3 +473,20 @@ export async function preview(spec, anim = 'idle', dir = 's', t = 0, tint = {}, 
 }
 
 export { renderer, cam, frameCamera, load, THREE };
+
+/** Debug: render the library's own mannequin playing a clip (for comparing with the retarget). */
+export async function previewSource(name, dir = 'e', t = 0.3, zoom = 2) {
+  const { loadUAL: L } = await import('./ual.js');
+  const src = await L(load);
+  const C = { w: CELL.w * zoom, h: CELL.h * zoom, footX: CELL.footX * zoom, footY: CELL.footY * zoom };
+  renderer.setSize(C.w, C.h); frameCamera(C, PX_PER_M * zoom);
+  holder.clear();
+  const g = new THREE.Group(); g.add(src.scene); holder.add(g);
+  const m = src.mixer; m.stopAllAction(); const c = src.clips[name]; m.clipAction(c).play(); m.setTime(t * c.duration); src.clip = null;
+  g.quaternion.copy(src.yaw);
+  const bb = new THREE.Box3().setFromObject(g, true); const k = 2.0 / (bb.max.y - bb.min.y); g.scale.setScalar(k);
+  const [fx, fz] = FACE[dir]; const outer = new THREE.Group(); holder.clear(); outer.add(g); holder.add(outer); outer.rotation.y = Math.atan2(fx, fz);
+  outer.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(outer, true); outer.position.y = -b2.min.y;
+  renderer.render(scene, cam);
+  const url = renderer.domElement.toDataURL('image/png'); renderer.setSize(CELL.w, CELL.h); g.remove(src.scene); return url;
+}
