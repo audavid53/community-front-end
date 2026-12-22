@@ -75,7 +75,7 @@ function FloorBar() {
   return (
     <div className="floorbar">
       <div className="fb-menu">
-        <button className="fb-btn wide" onClick={() => setOpen(o => !o)} aria-expanded={open}><span>{scene === 'city' ? '🏙️' : '🚪'}</span><span className="fb-name">{sc.name}</span><span>▾</span></button>
+        <button className="fb-btn wide" onClick={() => setOpen(o => !o)} aria-expanded={open} title={sc.name + ' · jump to'}><span>{scene === 'city' ? '🏙️' : '🚪'}</span><span className="fb-name">{sc.name}</span><span className="fb-caret">▾</span></button>
         {open && (
           <div className="fb-drop">
             <small>Jump to</small>
