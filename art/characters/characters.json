@@ -80,98 +80,98 @@
   "staff": {
     "bello": {
       "build": "b",
-      "done": [],
-      "needed": [
+      "done": [
         "reference",
         "idle",
         "walk",
         "talk"
-      ]
+      ],
+      "needed": []
     },
     "okafor": {
       "build": "b",
-      "done": [],
-      "needed": [
+      "done": [
         "reference",
         "idle",
         "walk",
         "talk"
-      ]
+      ],
+      "needed": []
     },
     "kolade": {
       "build": "a",
-      "done": [],
-      "needed": [
+      "done": [
         "reference",
         "idle",
         "walk",
         "talk",
         "work"
-      ]
+      ],
+      "needed": []
     },
     "uche": {
       "build": "a",
-      "done": [],
-      "needed": [
+      "done": [
         "reference",
         "idle",
         "walk",
         "talk",
         "work"
-      ]
+      ],
+      "needed": []
     },
     "nkechi": {
       "build": "b",
-      "done": [],
-      "needed": [
+      "done": [
         "reference",
         "idle",
         "walk",
         "talk",
         "work"
-      ]
+      ],
+      "needed": []
     },
     "basira": {
       "build": "b",
-      "done": [],
-      "needed": [
+      "done": [
         "reference",
         "idle",
         "walk",
         "talk",
         "work"
-      ]
+      ],
+      "needed": []
     },
     "musa": {
       "build": "a",
-      "done": [],
-      "needed": [
+      "done": [
         "reference",
         "idle",
         "walk",
         "talk",
         "work"
-      ]
+      ],
+      "needed": []
     },
     "ngozi": {
       "build": "b",
-      "done": [],
-      "needed": [
+      "done": [
         "reference",
         "idle",
         "walk",
         "talk"
-      ]
+      ],
+      "needed": []
     },
     "bisi": {
       "build": "b",
-      "done": [],
-      "needed": [
+      "done": [
         "reference",
         "idle",
         "walk",
         "talk"
-      ]
+      ],
+      "needed": []
     }
   }
 }

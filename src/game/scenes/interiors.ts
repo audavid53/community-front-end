@@ -58,7 +58,7 @@ export const SCHOOL: Scene = {
   ],
   npcs: [
     { id: 'receptionist', x: 14, y: 0.5, r: 0.2, dir: 'sw' },
-    { id: 'kolade', x: 2, y: 2.4, r: 0.8 },
+    { id: 'kolade', busy: true, x: 2, y: 2.4, r: 0.8 },
   ],
   spawn: { x: 15.6, y: 6.6 },
   areas: [
@@ -118,9 +118,9 @@ export const MALL: Scene = {
     { id: 'st_display', x: 16.3, y: 11.6, w: 1.3, d: 1.3, kind: 'station', label: 'Window display', icon: '🎨', station: { job: 'sales', task: 'display', type: 'hold' } },
   ],
   npcs: [
-    { id: 'shopkeeper', x: 3.8, y: 1.9, r: 0.8, dir: 'sw' },
-    { id: 'nkechi', x: 17, y: 5.4, r: 0.3 },
-    { id: 'cook', x: 3.6, y: 7.7, r: 1, dir: 'sw' },
+    { id: 'shopkeeper', busy: true, x: 3.8, y: 1.9, r: 0.8, dir: 'sw' },
+    { id: 'nkechi', busy: true, x: 17, y: 5.4, r: 0.3 },
+    { id: 'cook', busy: true, x: 3.6, y: 7.7, r: 1, dir: 'sw' },
   ],
   spawn: { x: 8.9, y: 11.6 },
   areas: [
@@ -159,7 +159,7 @@ export const CAFE: Scene = {
     { id: 'rest_sofa', x: 11.6, y: 1.6, w: 1.8, d: 1, kind: 'rest', label: 'Comfy sofa', icon: '🛋️' },
   ],
   npcs: [
-    { id: 'barista', x: 4.6, y: 0.2, r: 1.6, dir: 'sw' },
+    { id: 'barista', busy: true, x: 4.6, y: 0.2, r: 1.6, dir: 'sw' },
   ],
   spawn: { x: 12, y: 9.4 },
   areas: [{ name: 'Counter', icon: '☕', x: 4.5, y: 4 }, { name: 'Tables', icon: '💬', x: 6, y: 9.6 }],
