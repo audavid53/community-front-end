@@ -59,6 +59,7 @@ export const SCHOOL: Scene = {
   npcs: [
     { id: 'receptionist', x: 14, y: 0.5, r: 0.2, dir: 'sw' },
     { id: 'kolade', busy: true, x: 2, y: 2.4, r: 0.8 },
+    { id: 'student1', x: 3.6, y: 10, r: 0, sit: true, busy: true, dir: 'nw' }, { id: 'student2', x: 5.8, y: 10, r: 0, sit: true, busy: true, dir: 'nw' },
   ],
   spawn: { x: 15.6, y: 6.6 },
   areas: [
@@ -160,6 +161,8 @@ export const CAFE: Scene = {
   ],
   npcs: [
     { id: 'barista', busy: true, x: 4.6, y: 0.2, r: 1.6, dir: 'sw' },
+    { id: 'amara', x: 9.1, y: 6.4, r: 0, sit: true, dir: 'sw' },
+    { id: 'seyi', x: 10.2, y: 7.6, r: 0, sit: true, dir: 'sw' },
   ],
   spawn: { x: 12, y: 9.4 },
   areas: [{ name: 'Counter', icon: '☕', x: 4.5, y: 4 }, { name: 'Tables', icon: '💬', x: 6, y: 9.6 }],
@@ -207,6 +210,7 @@ function office(id: 'bank' | 'tech', name: string, wall: string, top: string, ca
     const [x, y] = spots[i];
     floors.push({ x, y, w: 4.6, d: 5, pattern: 'carpet', color: carpet, label: d.name });
     props.push({ kind: 'desk', x: x + 0.6, y: y + 1.4, w: 1.4, d: 0.8, color: '#e5e7eb' }, { kind: 'desk', x: x + 2.6, y: y + 1.4, w: 1.4, d: 0.8, color: '#e5e7eb' }, { kind: 'screen', x: x + 1, y: y + 1.5, w: 0.4, d: 0.3 }, { kind: 'screen', x: x + 3, y: y + 1.5, w: 0.4, d: 0.3 });
+    if (i % 2 === 0) npcs.push({ id: `${id}_w${i}a`, x: x + 1.3, y: y + 0.9, r: 0, sit: true, dir: 'se', busy: true });
     pads.push({ id: `dept_${i}`, x: x + 1.6, y: y + 3, w: 1.4, d: 1.3, kind: 'dept', company: id, label: d.name, icon: '🏷️', info: { title: d.name, body: d.does } });
   });
   return {

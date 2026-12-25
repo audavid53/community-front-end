@@ -46,7 +46,7 @@ export const EXTRA_NPCS: NpcDef[] = [
   { id: 'barista', name: 'Musa', role: 'Barista', look: { skin: 2, hair: 0, hairColor: 0, outfit: 'hoodie', body: 'a', sprite: 'musa' },
     lines: ['Coffee, zobo, small chops, we have it all.', 'Sit at a table with people. Talking recharges some people more than food.'], reply: 'Extra sugar? Say less.' },
   { id: 'kemi', name: 'Kemi', role: 'Nursing student', look: { skin: 3, hair: 2, hairColor: 2, outfit: 'tee_purple', body: 'b' }, lines: ['Nursing is hard, but caring for people fills me up.'], reply: 'Shift starts at 6. Pray for me.' },
-  { id: 'seyi', name: 'Seyi', role: 'Graphic designer', look: { skin: 4, hair: 4, hairColor: 0, outfit: 'designer', body: 'a' }, lines: ['I design flyers for owambes. I lose track of time when I\'m designing.'], reply: 'Send me your logo idea.' },
+  { id: 'seyi', name: 'Seyi', role: 'Graphic designer', look: { skin: 4, hair: 4, hairColor: 0, outfit: 'designer', body: 'a', sprite: 'tobi' }, lines: ['I design flyers for owambes. I lose track of time when I\'m designing.'], reply: 'Send me your logo idea.' },
   { id: 'femi_desk', name: 'Ngozi', role: 'Oakline Bank reception', look: { skin: 3, hair: 5, hairColor: 0, outfit: 'blazer', body: 'b', sprite: 'ngozi' },
     lines: ['Welcome to Oakline Bank. Feel free to walk around.', 'Each coloured area is a department. Stand on its pad to learn what they do. The yellow board shows vacancies.'], reply: 'Your BVN is your business, keep it safe.' },
   { id: 'tunde_desk', name: 'Bisi', role: 'Bytehive Labs reception', look: { skin: 2, hair: 1, hairColor: 0, outfit: 'hoodie', body: 'b', sprite: 'bisi' },
