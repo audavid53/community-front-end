@@ -12,7 +12,7 @@ export async function loadModels() {
     const g = await l.loadAsync(`/assets/g3/m/${n}.glb`); g.scene.updateMatrixWorld(true);
     g.scene.traverse(o => {
       const m = o as THREE.Mesh; if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true;
-      const mat = m.material as THREE.MeshStandardMaterial; mat.roughness = 0.9; mat.metalness = 0;
+      const old = m.material as THREE.MeshStandardMaterial, mat = new THREE.MeshLambertMaterial({ color: old.color, map: old.map, name: old.name, vertexColors: old.vertexColors, side: old.side, transparent: old.transparent, opacity: old.opacity, emissive: old.emissive, emissiveMap: old.emissiveMap }); m.material = mat;
       if (/leafs|grass/.test(mat.name)) mat.color.set('#5aa958'); if (/wood/.test(mat.name)) mat.color.set('#8a5a35');
     });
     const b = new THREE.Box3().setFromObject(g.scene);

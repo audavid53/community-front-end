@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>html,body,#h,#l{margin:0;width:100%;height:100%;overflow:hidden}#l{position:absolute;inset:0;display:none}canvas{display:block}</style><div id="h"></div><div id="l"></div><script type="module">
+import { engine } from '/src/g3/core/engine.ts'; import { loadPeople3D } from '/src/g3/core/person.ts'; import { loadModels } from '/src/g3/core/models.ts'; import { direct } from '/src/g3/film/director.ts';
+await Promise.all([loadPeople3D(), loadModels(), document.fonts.load('800 20px Figtree').catch(() => 0)]); engine.auto = false; const q = new URLSearchParams(location.search); engine.mount(document.getElementById('h'), document.getElementById('l')); engine.setQuality(2);
+const go = direct(+q.get('n'), +q.get('look')); window.next = (dt, draw) => { const ok = go(dt); if (!ok) return null; if (!draw) return ''; engine.render(); return engine.renderer.domElement.toDataURL('image/jpeg', 0.92); }; window.ready = 1;
+</script>

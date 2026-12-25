@@ -24,10 +24,13 @@ export default function Sheets() {
   const sheet = useUI(s => s.sheet); if (!sheet) return null;
   switch (sheet.kind) {
     case 'peer': return <Peer id={sheet.id} />; case 'food': return <Food />; case 'board': return <Board />; case 'jobs': return <Jobs />; case 'chain': return <Chain />; case 'finder': return <Finder />;
-    case 'puzzle': return <Puzzle s={sheet} />; case 'report': return <ReportCard />; case 'branch': return <BranchSheet />; case 'help': return <Help />; default: return null;
+    case 'puzzle': return <Puzzle s={sheet} />; case 'report': return <ReportCard />; case 'branch': return <BranchSheet />; case 'help': return <Help />; case 'level': return <LevelUp s={sheet} />; default: return null;
   }
 }
 
+function LevelUp({ s }: { s: Extract<Sheet, { kind: 'level' }> }) {
+  return <div className="g3-veil lv"><section className="g3-lvup" role="dialog" aria-label={`Level ${s.lv}`}><div className="rays" aria-hidden="true" /><div className="medal"><small>Level</small><b>{s.lv}</b></div><h2>{s.title}</h2><p>{s.text}</p><button className="g3-btn" autoFocus onClick={s.done}>{s.btn}</button></section></div>;
+}
 function Peer({ id }: { id: string }) {
   const g = useG(); const p = PLAYERS.find(x => x.name === id)!; const b = g.bond[id] ?? 10;
   return <Card title={id} sub={PEERS.find(x => x.id === id) ? 'Practice player' : ''}>

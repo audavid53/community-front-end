@@ -9,7 +9,7 @@ export const PLAYERS: { name: string; tag: string; look: PersonLook }[] = [
   { name: 'Zainab', tag: 'Hijab', look: { body: 'b', skin: S[1], hair: 'hijab', hairColor: '#c5a5e8', top: '#c5a5e8', legs: '#5b4a78' } },
 ];
 export const CAST: Record<string, { name: string; role: string; look: PersonLook }> = {
-  bello: { name: 'Mrs Bello', role: 'Your mentor', look: { body: 'b', skin: S[2], hair: 'gele', hairColor: '#e8a32c', top: '#8b2f6b', top2: '#e8a32c', legs: '#8b2f6b', shoes: '#e8a32c' } },
+  dayo: { name: 'Dayo', role: 'Your mentor', look: { body: 'a', skin: S[1], hair: 'lowcut', hairColor: K, top: '#14a3a0', top2: '#ffffff', legs: '#f0e4cf', shoes: '#7a4a2a' } },
   boss: { name: 'Oga Femi', role: 'Loading yard', look: { body: 'a', skin: S[4], hair: 'cap', hairColor: '#d64545', top: '#5b6472', legs: '#2b2b33' } },
   ada: { name: 'Dr Ada', role: 'Compass University', look: { body: 'b', skin: S[3], hair: 'puff', hairColor: K, top: '#1f6f8b', top2: '#f4efe6', legs: '#2b3347' } },
   okafor: { name: 'Mrs Okafor', role: 'BrightPath, head of branch', look: { body: 'b', skin: S[1], hair: 'long', hairColor: K, top: '#24324f', top2: '#ffffff', legs: '#24324f' } },
@@ -17,6 +17,11 @@ export const CAST: Record<string, { name: string; role: string; look: PersonLook
   ngozi: { name: 'Ngozi', role: 'BrightPath, colleague', look: { body: 'b', skin: S[2], hair: 'afro', hairColor: '#3b2418', top: '#ef6f6c', legs: '#30304a' } },
   basira: { name: 'Iya Basira', role: 'Buka', look: { body: 'b', skin: S[4], hair: 'gele', hairColor: '#2f9e8f', top: '#f2b544', legs: '#2f9e8f' } },
 };
+/** The people you carry blocks with. */
+export const CREW: { id: string; look: PersonLook }[] = [
+  { id: 'Musa', look: { body: 'a', skin: S[4], hair: 'cap', hairColor: '#e0a92c', top: '#6d7684', legs: '#3b3f4d', shoes: '#2b2b33' } }, { id: 'Bisi', look: { body: 'b', skin: S[2], hair: 'puff', hairColor: K, top: '#b4553c', legs: '#3b3f4d', shoes: '#2b2b33' } },
+  { id: 'Chidi', look: { body: 'a', skin: S[1], hair: 'afro', hairColor: K, top: '#5f7a55', legs: '#4b4038', shoes: '#2b2b33' } }, { id: 'Sade', look: { body: 'b', skin: S[3], hair: 'braids', hairColor: K, top: '#4a6fa5', legs: '#3b3f4d', shoes: '#2b2b33' } },
+];
 /** Practice players: computer-run stand-ins for real players until multiplayer is connected. */
 export const PEERS: { id: string; line: string; good: 'fix' | 'talk' | 'plan' }[] = [
   { id: 'Kene', line: 'Give me a ruler and a quiet desk and I forget to eat. Meetings? Those drain me.', good: 'fix' },

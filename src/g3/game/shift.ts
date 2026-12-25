@@ -110,7 +110,7 @@ export function runShift(level: Branch, shift: Shift, covers: (Kind | null)[]): 
     const finish = (why: string) => {
       if (over) return; over = true; engine.frozen = true; busy = null; useUI.setState({ hold: null }); pl.locked = false; pl.stop(); pl.p.hold(null);
       const max = shift.n * 5, r = points / max; const failed = !!why || r < STAR_AT[0]; const stars = failed ? 0 : r >= STAR_AT[2] ? 3 : r >= STAR_AT[1] ? 2 : 1; const g = G(); const first = !g.stars[shift.id];
-      const trustUp = failed ? -12 : stars * 4 - lost * 3; const pay = Math.round((served * (520 + shift.id * 70) * (failed ? 0.5 : 0.8 + stars * 0.2) * (0.75 + g.trust / 200)) / 50) * 50; const rep = failed ? -6 : stars * 6 - lost * 2;
+      const trustUp = failed ? -12 : stars * 4 - lost * 3; const pay = Math.round((served * (520 + shift.id * 70) * (failed ? 0.5 : 0.8 + stars * 0.2) * (0.75 + g.trust / 200)) / 50) * 50; const rep = failed ? -lost : served;
       const gain = Math.max(0, stars - (g.stars[shift.id] ?? 0)); useG.setState({ stars: { ...g.stars, [shift.id]: Math.max(stars, g.stars[shift.id] ?? 0) }, points: g.points + gain, served: g.served + served, trust: Math.max(0, Math.min(100, g.trust + trustUp)), money: g.money + pay }); G().addRep(rep);
       const report: Report = { shift, stars, served, lost, pay, rep, trust: trustUp, failed, first, why: why || (failed ? 'Too many people waited too long.' : ''), drains: [...drains].map(([action, energy]) => ({ action, energy })).sort((a, b) => b.energy - a.energy) };
       if (failed) sfx.fail(); else sfx.success();

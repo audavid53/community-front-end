@@ -100,8 +100,8 @@ export class Kit {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
-    if (o.opacity !== undefined) { mat.transparent = true; mat.opacity = o.opacity; mat.depthWrite = false; mat.roughness = 0.15; }
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    if (o.opacity !== undefined) { mat.transparent = true; mat.opacity = o.opacity; mat.depthWrite = false; }
     const mesh = new THREE.Mesh(g, mat);
     mesh.castShadow = o.shadow ?? true; mesh.receiveShadow = o.receive ?? true;
     return mesh;

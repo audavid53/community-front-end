@@ -7,19 +7,19 @@ import { passer } from '../game/cast';
 
 export const BOUNDS: Rect = { x0: -61, z0: -47, x1: 61, z1: 56 };
 export const PLACES = {
-  yardTruck: { x: -55.5, z: 33.5 }, yardStore: { x: -45.5, z: 33 }, yardGate: { x: -44, z: 42.2 },
+  foodStand: { x: -45.2, z: 38.6 }, yardTruck: { x: -55.5, z: 33.5 }, yardStore: { x: -45.5, z: 33 }, yardGate: { x: -44, z: 42.2 },
   mentor: { x: 14.5, z: -25.8 }, school: { x: -17.5, z: -24.8 }, branch: { x: 50, z: -24.8 }, home: { x: -50, z: 1.8 }, buka: { x: 11.5, z: 1.6 }, hall: { x: 47.5, z: 4 }, stage: { x: 50, z: 10.2 }, board: { x: 41.6, z: 6 },
 };
 export const REPAIRS: { id: string; name: string; at: Pt; cost: number; energy: number; rep: number; icon: string; thanks: string }[] = [
-  { id: 'borehole', name: 'Fix the borehole', at: { x: -18, z: 6 }, cost: 8000, energy: 14, rep: 22, icon: 'water', thanks: 'Clean water again! Now the children can go to school instead of fetching water.' },
-  { id: 'lamp', name: 'Repair the street light', at: { x: -4, z: 14 }, cost: 5000, energy: 10, rep: 14, icon: 'bolt', thanks: 'I can keep my stall open in the evening now.' },
-  { id: 'pothole', name: 'Fill the pothole', at: { x: 14, z: 17.2 }, cost: 6000, energy: 13, rep: 16, icon: 'tool', thanks: 'My keke will not break its axle here again!' },
-  { id: 'bench', name: 'Rebuild the bus stop', at: { x: -26, z: -14 }, cost: 7000, energy: 12, rep: 16, icon: 'tool', thanks: 'Somewhere to sit, and shade. God bless you.' },
-  { id: 'drain', name: 'Clear the market drain', at: { x: 27, z: 13.4 }, cost: 4000, energy: 12, rep: 14, icon: 'water', thanks: 'No more flooding when the rain comes.' },
+  { id: 'borehole', name: 'Fix the borehole', at: { x: -18, z: 6 }, cost: 8000, energy: 14, rep: 20, icon: 'water', thanks: 'Clean water again! Now the children can go to school instead of fetching water.' },
+  { id: 'lamp', name: 'Repair the street light', at: { x: -4, z: 14 }, cost: 5000, energy: 10, rep: 12, icon: 'bolt', thanks: 'I can keep my stall open in the evening now.' },
+  { id: 'pothole', name: 'Fill the pothole', at: { x: 14, z: 17.2 }, cost: 6000, energy: 13, rep: 15, icon: 'tool', thanks: 'My keke will not break its axle here again!' },
+  { id: 'bench', name: 'Rebuild the bus stop', at: { x: -26, z: -14 }, cost: 7000, energy: 12, rep: 15, icon: 'tool', thanks: 'Somewhere to sit, and shade. God bless you.' },
+  { id: 'drain', name: 'Clear the market drain', at: { x: 27, z: 13.4 }, cost: 4000, energy: 12, rep: 12, icon: 'water', thanks: 'No more flooding when the rain comes.' },
 ];
 export const HUNGRY: Pt[] = [{ x: -9, z: 11 }, { x: 28, z: -13.6 }, { x: -32.6, z: 9 }, { x: 5.6, z: 27 }, { x: 38, z: -13 }, { x: -7, z: -14 }, { x: 28, z: 26.5 }, { x: -38, z: 24 }];
 
-export interface Town extends Level { car: THREE.Group; truck: THREE.Object3D; fixVisual: (id: string, on: boolean) => void; chairs: Pt[]; walkers: Mover[]; traffic: { obj: THREE.Object3D; path: Pt[]; i: number; v: number }[]; crates: THREE.Object3D[] }
+export interface Town extends Level { car: THREE.Group; truck: THREE.Object3D; fixVisual: (id: string, on: boolean) => void; chairs: Pt[]; walkers: Mover[]; traffic: { obj: THREE.Object3D; path: Pt[]; i: number; v: number }[]; crates: THREE.Object3D[]; canopy: THREE.Object3D; seats: THREE.Object3D }
 
 export function createTown(): Town {
   const root = new THREE.Group(); const solids: Rect[] = []; const covers: NonNullable<Level['covers']> = [];
@@ -57,10 +57,10 @@ export function createTown(): Town {
     }
     const mesh = k.build(); const grp = new THREE.Group(); grp.add(mesh);
     if (b.sign) { const sw = Math.min(w * 0.75, 9), s = boardMesh(sw, 1.35, signDraw(b.sign, b.signBg ?? '#3d1499', '#fff', b.sub), 90); s.position.set(x, h - 0.1 > 4.2 ? h - 0.25 : h + 1.25, f + 0.25); grp.add(s); }
-    root.add(grp); solid(x, z, w, d); covers.push({ mesh: grp, box: new THREE.Box3(new THREE.Vector3(x - w / 2, 0, z - d / 2), new THREE.Vector3(x + w / 2, h + 0.8, z + d / 2)) });
+    grp.name = b.sign ?? 'building'; root.add(grp); solid(x, z, w, d); covers.push({ mesh: grp, box: new THREE.Box3(new THREE.Vector3(x - w / 2, 0, z - d / 2), new THREE.Vector3(x + w / 2, h + 0.8, z + d / 2)) });
   };
   building({ x: -17.5, z: -35.5, w: 22, d: 17, h: 7, wall: '#efe4d2', trim: '#6b3f9e', sign: 'Compass University', sub: 'The Well · The Market · The Workshop · The Bridge', slat: true });
-  building({ x: 14.5, z: -34, w: 13, d: 12, h: 5.4, wall: '#d9d3c8', trim: '#8b2f6b', sign: 'Bello Foundation', sub: 'People first', signBg: '#8b2f6b', slat: true });
+  building({ x: 14.5, z: -34, w: 13, d: 12, h: 5.4, wall: '#d9d3c8', trim: '#8b2f6b', sign: 'People First Foundation', sub: 'Events that serve', signBg: '#8b2f6b', slat: true });
   building({ x: 26, z: -36, w: 6.5, d: 10, h: 9.5, wall: '#f0c98f', trim: '#a8562c' });
   building({ x: 50, z: -35.5, w: 18, d: 17, h: 6.4, wall: '#dcd6cb', trim: '#1f6f8b', sign: 'BrightPath Learning', sub: 'Education and edtech', signBg: '#1f6f8b', slat: true });
   building({ x: -50, z: -36, w: 15, d: 13, h: 6.5, wall: '#f4f6f4', trim: '#c64b4b', sign: 'City Health Centre', sub: 'Healthcare · opening later', signBg: '#c64b4b' });
@@ -84,8 +84,10 @@ export function createTown(): Town {
   // market stalls
   const stall = (x: number, z: number, c: string, goods: string[]) => { for (const sx of [-1.3, 1.3]) for (const sz of [-0.8, 0.8]) p.box(x + sx, 0, z + sz, 0.09, 2.3, 0.09, '#7a5a3a'); for (let i = 0; i < 6; i++) p.box(x - 1.45 + i * 0.58, 2.3, z, 0.58, 0.1, 2.3, i % 2 ? '#fff6e6' : c); p.box(x, 0, z, 2.6, 0.85, 1.2, '#c98a4e'); for (let i = 0; i < 12; i++) p.ball(x - 1.05 + (i % 6) * 0.42, 0.98, z - 0.28 + Math.floor(i / 6) * 0.55, 0.17, goods[i % goods.length], [1, 1, 1], 7); solid(x, z, 2.7, 1.7); };
   stall(21, -9, '#d9543f', ['#e5484d', '#e5484d', '#f2b431']); stall(25.5, -9, '#2f7d5b', ['#4f9d5b', '#7fbf5a']); stall(21, -2, '#2f5fb5', ['#f2b431', '#ef8a3c']); stall(25.5, -2, '#8b2f6b', ['#7b4fc9', '#e5484d', '#f2d7a0']); stall(21, 5, '#ef8a2c', ['#8a5533', '#d9a441']);
+  // the food stand by the loading yard
+  stall(-42.6, 38.4, '#6225e6', ['#ef6a3c', '#fff3dc', '#ffd34d']);
   // event ground: canopy, board and chairs
-  const chairs: Pt[] = []; for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const x = 45.8 + c * 1.7, z = 11.2 + r * 1.5; p.chair(x, z, Math.PI, '#f6f3ea'); chairs.push({ x, z }); }
+  const seatK = new Kit(); const chairs: Pt[] = []; for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const x = 45.8 + c * 1.7, z = 11.2 + r * 1.5; seatK.chair(x, z, Math.PI, '#f6f3ea'); chairs.push({ x, z }); }
   for (const [x, z] of [[43.8, 7.2], [53.6, 7.2], [43.8, 14.2], [53.6, 14.2]] as const) p.box(x, 0, z, 0.12, 3, 0.12, '#e9e1d3');
   p.box(48.7, 0, 7.3, 3.4, 0.6, 0.12, '#7a5a3a'); p.box(48.7, 0.6, 7.3, 3.4, 1.8, 0.1, '#1f6f5b'); solid(48.7, 7.3, 3.4, 0.3);
   p.box(41.6, 0, 4.6, 0.12, 2.6, 0.12, '#7a5a3a'); p.box(41.6, 1, 4.6, 2.2, 1.5, 0.12, '#c98a4e'); p.box(41.6, 1.1, 4.67, 2, 1.3, 0.04, '#fff6e6'); for (let i = 0; i < 4; i++) p.box(40.95 + i * 0.43, 1.3 + (i % 2) * 0.4, 4.7, 0.34, 0.42, 0.02, ['#ffd34d', '#cfe8ff', '#ffc9c9', '#d8f5e6'][i]); solid(41.6, 4.6, 2.2, 0.4);
@@ -94,11 +96,11 @@ export function createTown(): Town {
   p.box(-45.5, 0.06, 32.3, 3.6, 0.05, 1.8, '#f2c94c');
   // plants by doors
   for (const [x, z] of [[-20.6, -26], [-14.4, -26], [11.4, -27], [17.6, -27], [46.8, -26], [53.2, -26], [-52.4, 1.3], [44.2, 2.4], [8.6, -0.2]] as const) { p.plant(x, z, 1.25, 0.07); solid(x, z, 0.6, 0.6); }
-  root.add(p.build());
+  root.add(p.build()); const seats = seatK.build(); root.add(seats);
   const can = new Kit(); can.add(new THREE.ConeGeometry(7.6, 1.8, 4), [48.7, 3.9, 10.7], '#fff6e6', { ry: Math.PI / 4 }, [1, 1, 0.75]); const canopy = can.build(); root.add(canopy); covers.push({ mesh: canopy, box: new THREE.Box3(new THREE.Vector3(43.5, 2.9, 6.8), new THREE.Vector3(54, 5, 14.6)) });
 
   // trees
-  const tr: [ModelName, number, number, number][] = [['tree_oak', -28, -12, 5], ['tree_fat', -7.5, 5, 4.6], ['tree_oak', -29, 13, 5.2], ['tree_fat', -28.5, 4, 4.4], ['tree_palm', -30, -26.5, 6.5], ['tree_palm', -5, -26.5, 6.5], ['tree_palm', 5.6, -26.5, 6.2], ['tree_palm', 30, -26, 6.2], ['tree_palm', 40.5, -26, 6.5], ['tree_palm', 59.5, -26, 6.5], ['tree_oak', -58, 5, 5], ['tree_fat', -42, 6, 4.4], ['tree_oak', 58.5, 3, 5], ['tree_oak', 58, 13, 4.8], ['tree_fat', 29, 9, 4.2], ['tree_oak', -7, 41, 4.8], ['tree_fat', -28.5, 41, 4.6], ['tree_oak', 28.5, 41, 4.8], ['tree_fat', 6, 41.5, 4.5], ['tree_palm', 41, 41, 6], ['tree_palm', 59, 41, 6], ['tree_oak', -58, -26, 5], ['tree_fat', -41, 41.5, 4.4]];
+  const tr: [ModelName, number, number, number][] = [['tree_oak', -28, -12, 5], ['tree_fat', -7.5, 5, 4.6], ['tree_oak', -29, 13, 5.2], ['tree_fat', -28.5, 4, 4.4], ['tree_palm', -30, -26.5, 6.5], ['tree_palm', -5, -26.5, 6.5], ['tree_palm', 5.6, -26.5, 6.2], ['tree_palm', 30, -26, 6.2], ['tree_palm', 40.5, -26, 6.5], ['tree_palm', 59.5, -26, 6.5], ['tree_oak', -58, 5, 5], ['tree_fat', -42, 6, 4.4], ['tree_oak', 58.5, 3, 5], ['tree_fat', 29, 9, 4.2], ['tree_oak', -7, 41, 4.8], ['tree_fat', -28.5, 41, 4.6], ['tree_oak', 28.5, 41, 4.8], ['tree_fat', 6, 41.5, 4.5], ['tree_palm', 41, 41, 6], ['tree_palm', 59, 41, 6], ['tree_oak', -58, -26, 5]];
   for (const [n, x, z, h] of tr) { const m = model(n, h); m.position.set(x, 0.05, z); m.rotation.y = x * 3; root.add(m); solid(x, z, 0.8, 0.8); covers.push({ mesh: m, box: new THREE.Box3(new THREE.Vector3(x - 1.3, 1.2, z - 1.3), new THREE.Vector3(x + 1.3, h, z + 1.3)) }); }
   for (let i = 0; i < 34; i++) { const m = model(i % 3 ? 'tree_oak' : 'tree_fat', 4 + (i % 4)); m.position.set(-70 + i * 4.4, 0, 59 + (i % 3) * 4); root.add(m); }
   for (const [x, z] of [[-26, 8], [-10, 3], [-22, 13.2], [-56, 6], [-44, 2], [31, 0], [18, 13], [55, 0.5], [-20, 26], [18, 26]] as const) { const m = model('bush_large', 0.9); m.position.set(x, 0.05, z); root.add(m); }
@@ -127,11 +129,11 @@ export function createTown(): Town {
 
   const nav = new Nav(BOUNDS, solids, 0.5, 0.35); const people: Mover[] = []; const walkers: Mover[] = [];
   const pave = (): Pt => { const c = cols[(Math.random() * 4) | 0], r = rows[(Math.random() * 3) | 0]; const side = (Math.random() * 4) | 0; const x = c[0] + 1 + Math.random() * (c[1] - c[0] - 2), z = r[0] + 1 + Math.random() * (r[1] - r[0] - 2); return side === 0 ? { x, z: r[1] - 1 } : side === 1 ? { x, z: r[0] + 1 } : side === 2 ? { x: c[0] + 1, z } : { x: c[1] - 1, z }; };
-  for (let i = 0; i < 12; i++) { const m = new Mover(passer(i), pave(), nav); m.speed = 1.1 + (i % 4) * 0.13; m.id = 'walk' + i; people.push(m); walkers.push(m); root.add(m.p.group); }
+  for (let i = 0; i < 8; i++) { const m = new Mover(passer(i), pave(), nav); m.speed = 1.1 + (i % 4) * 0.13; m.id = 'walk' + i; people.push(m); walkers.push(m); root.add(m.p.group); }
   const rest = new Map<Mover, number>();
 
   const level: Town = {
-    name: 'town', root, nav, spawn: { x: -50, z: 36 }, spots: [], people, dist: 27, sky: '#bfe3ee', covers, car, truck, chairs, walkers, traffic, crates,
+    name: 'town', root, nav, spawn: { x: -50, z: 36 }, spots: [], people, dist: 27, sky: '#bfe3ee', covers, car, truck, chairs, walkers, traffic, crates, canopy, seats,
     fixVisual: (id, on) => { vis[id].off.visible = !on; vis[id].on.visible = on; },
     update: dt => {
       for (const w of walkers) if (!w.path.length && !w.locked) { const t = (rest.get(w) ?? Math.random() * 6) - dt; rest.set(w, t); if (t <= 0) { rest.set(w, 2 + Math.random() * 7); w.go(pave()); } }

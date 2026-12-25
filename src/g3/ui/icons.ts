@@ -16,6 +16,7 @@ const I: Record<string, string> = {
   tool: '<path fill="#7a5a2e" d="m4 18 9-9 2.5 2.5-9 9c-2 1.5-4-.5-2.5-2.5z"/><path fill="#8d97a5" d="M13 4c3-3 6-1 6-1l-3 3 2 2 3-3c1 3-1 6-4 6-3.5 0-5.5-3.5-4-7z"/>',
   bolt: '<path fill="#f2b431" d="M13.5 2 5 13.5h5.5L9.5 22 19 9.8h-6z"/>',
   money: '<circle cx="12" cy="12" r="9.5" fill="#f2b705"/><circle cx="12" cy="12" r="7.2" fill="#ffd95a"/><path d="M8.5 17V7l7 10V7M6.5 10.5h11M6.5 13.5h11" fill="none" stroke="#a66f00" stroke-width="1.5"/>',
+  sound: '<path fill="#6225e6" d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8.5c2 2 2 5 0 7m2.6-9.6c3.6 3.6 3.6 8.6 0 12.2" fill="none" stroke="#ef6a3c" stroke-width="2" stroke-linecap="round"/>',
   star: '<path fill="#f2b431" d="m12 2 3 6.6 7.2.8-5.4 4.8 1.5 7.1L12 17.7l-6.3 3.6 1.5-7.1L1.8 9.4 9 8.6z"/>',
   heart: '<path fill="#e5484d" d="M12 21 3.6 12.6C-1 7 6.5 1 12 7c5.5-6 13 0 8.4 5.6z"/>',
   car: '<path fill="#6225e6" d="M3 12.5 5.5 7C6 5.8 7 5 8.3 5h7.4C17 5 18 5.8 18.5 7l2.5 5.5V18h-3v2h-3v-2H9v2H6v-2H3z"/><path fill="#cfe8ff" d="m7 7.8-1.5 4h13l-1.5-4c-.2-.5-.6-.8-1-.8H8c-.4 0-.8.3-1 .8z"/>',

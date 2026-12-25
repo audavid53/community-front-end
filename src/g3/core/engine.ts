@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Person, type ClipName, type PersonLook } from './person';
+import { blobs, Person, type ClipName, type PersonLook } from './person';
 import { Nav, type Pt } from './nav';
 import { sfx } from '../../game/sfx';
 
@@ -56,8 +56,9 @@ class Engine {
   /** When set, the player drives this instead of walking. */
   vehicle: { obj: THREE.Object3D; heading: number; v: number } | null = null;
   frozen = false; time = 0; near: Spot | null = null; onNear: (s: Spot | null) => void = () => {}; onFrame: ((dt: number) => void)[] = [];
-  playerSpeed = () => 3.7; private pending: Spot | null = null; private labels: LabelRec[] = []; private host!: HTMLElement; private layer!: HTMLElement;
+  playerSpeed = () => 5; private pending: Spot | null = null; private labels: LabelRec[] = []; private host!: HTMLElement; private layer!: HTMLElement;
   private cam = new THREE.Vector3(); private camDist = 24; private raf = 0; private last = 0; private ray = new THREE.Raycaster(); private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); private ro: ResizeObserver | null = null; private ring!: THREE.Mesh; private ringT = 0;
+  /** Takes over the camera while a film is staged. */ rig: ((c: THREE.PerspectiveCamera) => void) | null = null;
   auto = true;
   /** True while a scene started by the player is still playing, so nothing can be started twice. */
   acting = false;
@@ -75,6 +76,7 @@ class Engine {
       window.addEventListener('keydown', e => { if ((e.target as HTMLElement).tagName === 'INPUT') return; this.keys.add(e.key.toLowerCase()); if ((e.key === 'e' || e.key === 'E' || e.key === ' ') && this.near && !this.frozen) { e.preventDefault(); this.near.act(); } });
       window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase())); window.addEventListener('blur', () => this.keys.clear());
     }
+    { let q = matchMedia('(pointer: coarse)').matches ? 1 : 2; try { const s = localStorage.getItem('arena3d:q'); if (s !== null) q = Math.min(q, +s); } catch { /* private mode */ } this.quality = q; this.setQuality(q); }
     host.appendChild(this.renderer.domElement); const el = this.renderer.domElement;
     let down: { x: number; y: number; t: number } | null = null; const touches = new Map<number, { x: number; y: number }>(); let pinch = 0;
     el.onpointerdown = e => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); down = touches.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; pinch = 0; };
@@ -85,9 +87,22 @@ class Engine {
     if (this.auto) this.start();
   }
   unmount() { cancelAnimationFrame(this.raf); this.raf = 0; this.ro?.disconnect(); this.renderer.domElement.remove(); }
-  start() { if (this.raf) return; this.last = performance.now(); const loop = (t: number) => { this.raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t; this.step(dt); this.render(); }; this.raf = requestAnimationFrame(loop); }
+  start() { if (this.raf) return; this.last = performance.now(); const loop = (t: number) => { this.raf = requestAnimationFrame(loop); const gone = (t - this.last) / 1000; this.last = t; const dt = Math.min(0.25, gone);
+    // a slow phone draws fewer pictures, but the game keeps real time
+    const n = Math.max(1, Math.ceil(dt / 0.05)); for (let i = 0; i < n; i++) this.step(dt / n); this.render(); this.watch(gone); }; this.raf = requestAnimationFrame(loop); }
+  /** 2 = full quality, 1 = lighter, 0 = lightest. Drops by itself when the phone can't keep up. */
+  quality = 2; private slow = 0; private seen = 0;
+  setQuality(q: number) {
+    this.quality = q; const s = this.sun.shadow; const size = q > 1 ? 2048 : 1024; if (s.mapSize.x !== size) { s.mapSize.set(size, size); s.map?.dispose(); s.map = null; }
+    this.sun.castShadow = q > 0; blobs.on = q === 0; this.renderer.shadowMap.autoUpdate = q > 1; this.resize();
+  }
+  private watch(gone: number) {
+    if (gone > 0.5) return; this.seen++; if (this.seen < 30) return; // loading hiccups don't count
+    this.slow += gone > 1 / 32 ? 1 : -1.5; if (this.slow < 0) this.slow = 0; if (this.slow > 25 && (this.quality > 0 || this.scale > 0.65)) { this.slow = 0; this.seen = 0; if (this.quality > 0) this.setQuality(this.quality - 1); else { this.scale *= 0.85; this.resize(); } try { localStorage.setItem('arena3d:q', String(this.quality)); } catch { /* private mode */ } }
+  }
+  private scale = 1; private tick = 0;
   pause() { cancelAnimationFrame(this.raf); this.raf = 0; }
-  resize() { const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1; this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+  resize() { const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1; this.renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1.3, 1.75][this.quality]) * this.scale); this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
   setZoom(z: number) { this.zoom = Math.max(0.55, Math.min(1.9, z)); }
 
   setLevel(l: Level, at?: Pt, heading = Math.PI / 4) {
@@ -127,7 +142,7 @@ class Engine {
   }
 
   step(dt: number) {
-    const L = this.level; if (!L) return; this.time += dt;
+    const L = this.level; this.time += dt; if (!L) { for (const f of this.onFrame.slice()) f(dt); return; } // scripts keep their timing while the first place is still loading
     const inp = this.frozen ? null : this.input();
     if (this.vehicle) this.stepVehicle(dt, inp);
     else if (inp && !this.player.locked) {
@@ -135,7 +150,7 @@ class Engine {
       this.player.p.pos.set(n.x, 0, n.z); this.player.p.heading = Math.atan2(inp.x, inp.z); this.player.anim(true, sp * Math.hypot(inp.x, inp.z)); this.player.p.update(dt); sfx.step(L.indoor ? 'tile' : 'stone');
     } else { this.player.speed = this.playerSpeed(); this.player.update(dt); if (this.player.path.length) sfx.step(L.indoor ? 'tile' : 'stone'); }
     const c = this.playerAt();
-    for (const m of L.people) { const far = Math.hypot(m.p.pos.x - this.cam.x, m.p.pos.z - this.cam.z) > 48; m.p.group.visible = !far && !m.p.group.userData.hidden; m.update(dt); }
+    for (const m of L.people) { const far = Math.hypot(m.p.pos.x - this.cam.x, m.p.pos.z - this.cam.z) > this.camDist * 1.25; m.p.group.visible = !far && !m.p.group.userData.hidden; m.update(dt); }
     L.update?.(dt); for (const f of this.onFrame) f(dt);
     // closest thing the player can use
     let near: Spot | null = null, nd = 1e9; if (!this.frozen && !this.acting) for (const s of L.spots) { if (s.on && !s.on()) continue; const p = s.pos(), d = Math.hypot(p.x - c.x, p.z - c.z); if (d < s.r + (this.vehicle ? 2.2 : 0) && d < nd) { nd = d; near = s; } }
@@ -158,12 +173,13 @@ class Engine {
     const t = this.target(), k = 1 - Math.exp(-dt * 6); this.cam.lerp(t, k); this.camDist += (this.dist() - this.camDist) * (1 - Math.exp(-dt * 4)); const d = this.camDist;
     this.camera.position.set(this.cam.x + d * 0.56, this.cam.y + d * 0.61, this.cam.z + d * 0.56); this.camera.lookAt(this.cam);
     this.sun.target.position.copy(this.cam); this.sun.position.set(this.cam.x - 14, 34, this.cam.z + 20);
+    if (this.rig) { this.rig(this.camera); return; }
     const L = this.level!; if (L.covers) {
       const head = new THREE.Vector3(t.x, 1.2, t.z); const dir = head.clone().sub(this.camera.position); const len = dir.length(); this.ray.set(this.camera.position, dir.normalize()); const hit = new THREE.Vector3();
-      for (const c of L.covers) { const h = this.ray.ray.intersectBox(c.box, hit); const on = !!h && hit.distanceTo(this.camera.position) < len - 0.5; const goal = on ? 0.13 : 1; const cur = c.mesh.userData.op ?? 1; const o = cur + (goal - cur) * Math.min(1, dt * 8); if (Math.abs(o - cur) > 0.002) { c.mesh.userData.op = o; c.mesh.traverse(x => { const m = (x as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { if (!x.userData.own) { (x as THREE.Mesh).material = m.clone(); x.userData.own = true; } const mm = (x as THREE.Mesh).material as THREE.Material; mm.transparent = o < 0.98; mm.opacity = o; mm.depthWrite = o > 0.6; } }); } }
+      for (const c of L.covers) { const h = this.ray.ray.intersectBox(c.box, hit); const on = !!h && hit.distanceTo(this.camera.position) < len - 0.5; const goal = on ? 0.13 : 1; const cur = c.mesh.userData.op ?? 1; const o = cur + (goal - cur) * Math.min(1, dt * 8); if (Math.abs(o - cur) > 0.002) { c.mesh.userData.op = o; c.mesh.traverse(x => { const m = (x as THREE.Mesh).material as THREE.MeshLambertMaterial | undefined; if (m) { if (!x.userData.own) { (x as THREE.Mesh).material = m.clone(); x.userData.own = true; } const mm = (x as THREE.Mesh).material as THREE.Material; mm.transparent = o < 0.98; mm.opacity = o; mm.depthWrite = o > 0.6; } }); } }
     }
   }
-  render() { this.renderer.render(this.scene, this.camera); this.placeLabels(); }
+  render() { if (this.quality === 1 && this.tick++ % 2 === 0) this.renderer.shadowMap.needsUpdate = true; this.renderer.render(this.scene, this.camera); this.placeLabels(); }
 
   // ---------- floating labels (HTML) ----------
   label(el: HTMLElement, pos: () => THREE.Vector3 | null, far = 60, edge = false) { el.classList.add('g3-label'); el.style.visibility = 'hidden'; this.layer.appendChild(el); const rec = { el, pos, far, edge }; this.labels.push(rec); return () => { el.remove(); this.labels = this.labels.filter(l => l !== rec); }; }
