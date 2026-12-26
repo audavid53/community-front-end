@@ -49,7 +49,7 @@ function Play() {
 }
 function Status() {
   // rounded, so the panel redraws when a number changes and not on every frame
-  const e = useG(s => Math.round(s.energy)), rep = useG(s => s.rep), money = useG(s => Math.round(s.money)), food = useG(s => s.food), look = useG(s => s.look), chapter = useG(s => s.chapter); const near = useUI(s => s.compass), clock = useUI(s => s.clock); const lv = levelOf(rep), lo = LEVELS[lv - 1], hi = LEVELS[lv] ?? lo + 1;
+  const e = useG(s => Math.round(s.energy)), rep = useG(s => s.rep), held = useG(s => s.money), food = useG(s => s.food), look = useG(s => s.look), chapter = useG(s => s.chapter); const near = useUI(s => s.compass), clock = useUI(s => s.clock), money = Math.round(held - useUI(s => s.spending)); const lv = levelOf(rep), lo = LEVELS[lv - 1], hi = LEVELS[lv] ?? lo + 1;
   return <><div className="g3-hud"><img src={`/assets/g3/p/${look}.png`} alt="" />
     <div className={'g3-meter en' + (e < 20 ? ' low' : near && e < 100 ? ' up' : '')} aria-label={`Energy ${e} of 100`}><i style={{ width: `${e}%` }} /><b>Energy</b><em>{e}</em><span><Ico n="bolt" s={24} /></span></div>
     <div className="g3-meter re" aria-label={`Reputation level ${lv}, ${rep} people helped`}><i style={{ width: `${Math.min(100, ((rep - lo) / (hi - lo)) * 100)}%` }} /><b>{LEVEL_NAMES[lv - 1]}</b><em>{rep}/{hi}</em><span>{lv}</span></div></div>

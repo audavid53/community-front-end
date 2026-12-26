@@ -51,12 +51,12 @@ export interface Goal { title: string; items: { text: string; done?: number; of?
 export type Sheet = { kind: 'peer'; id: string } | { kind: 'food' } | { kind: 'home' } | { kind: 'branch' } | { kind: 'board' } | { kind: 'jobs' } | { kind: 'chain' } | { kind: 'finder' } | { kind: 'puzzle'; q: string; opts: string[]; done: (i: number) => void } | { kind: 'report' } | { kind: 'help' } | { kind: 'level'; lv: number; title: string; text: string; btn: string; done: () => void } | null;
 interface UI {
   line: Line | null; goal: Goal | null; prompt: { label: string; act: () => void } | null; banners: Banner[]; sheet: Sheet; fade: string | null; scene: string; compass: number | null;
-  hold: { label: string; t: number; bad?: boolean } | null; /** Shows how to walk. */ hint: boolean; clock: number | null;
+  hold: { label: string; t: number; bad?: boolean } | null; /** Shows how to walk. */ hint: boolean; clock: number | null; /** Money already laid on a floor marker but not yet taken. */ spending: number;
   banner: (title: string, sub?: string) => void; open: (s: Sheet) => void;
 }
 let bid = 1;
 export const useUI = create<UI>()((set, get) => ({
-  line: null, goal: null, prompt: null, banners: [], sheet: null, fade: null, scene: '', compass: null, hold: null, hint: false, clock: null,
+  line: null, goal: null, prompt: null, banners: [], sheet: null, fade: null, scene: '', compass: null, hold: null, hint: false, clock: null, spending: 0,
   banner: (title, sub) => { const id = bid++; set({ banners: [...get().banners, { id, title, sub }].slice(-2) }); setTimeout(() => set({ banners: get().banners.filter(b => b.id !== id) }), 3600); },
   open: sheet => { engine.frozen = !!sheet; if (sheet) sfx.open(); else sfx.close(); set({ sheet }); },
 }));

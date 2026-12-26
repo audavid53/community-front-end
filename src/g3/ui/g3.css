@@ -87,3 +87,6 @@
   .g3-goal { left: 8px; top: calc(80px + env(safe-area-inset-top)); width: 230px; } .g3-timer { top: calc(150px + env(safe-area-inset-top)); }
   .g3-start { background: linear-gradient(0deg, #3d1499 42%, #3d149900 86%), #3d1499 url(/assets/g3/film/1_0_tall.jpg) top / cover; } }
 @media (prefers-reduced-motion: reduce) { .g3-lvup .rays, .g3-lvup .medal, .g3-timer, .g3-meter { animation: none !important; } }
+
+.g3-meter b { overflow: hidden; text-overflow: ellipsis; margin-right: 4px; }
+@media (max-width: 720px) { .g3-meter.re b, .g3-meter.re em { font-size: 11px; letter-spacing: -0.2px; } }

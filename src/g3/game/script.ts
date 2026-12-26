@@ -5,7 +5,7 @@ import { useUI, useG } from './state';
 import { CAST, PLAYERS } from './cast';
 import { sfx } from '../../game/sfx';
 
-// Small helpers so the story reads like a script: await say('bello', '...').
+// Small helpers so the story reads like a script: await say('dayo', '...').
 export const sleep = (s: number) => new Promise<void>(res => { let t = 0; const f = (dt: number) => { t += dt; if (t >= s) { engine.onFrame = engine.onFrame.filter(x => x !== f); res(); } }; engine.onFrame.push(f); });
 export const until = (ok: () => boolean) => new Promise<void>(res => { const f = () => { if (ok()) { engine.onFrame = engine.onFrame.filter(x => x !== f); res(); } }; engine.onFrame.push(f); });
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { sfx } from '../../game/sfx';
 import { engine, Mover, type Spot } from '../core/engine';
+import { cash, Pad, v3 } from '../core/juice';
 import type { Pt } from '../core/nav';
 import { createTown, HUNGRY, PLACES, REPAIRS, type Town } from '../world/town';
 import { icon } from '../ui/icons';
@@ -12,6 +13,8 @@ import { energyCost, levelOf, naira, pace, useG, useUI } from './state';
 export let town: Town; const G = () => useG.getState();
 /** The town is open to explore once the opening is over. */ const free = () => ['school', 'job', 'work'].includes(G().chapter);
 const HOST = { cost: 15000, energy: 18, people: 3 };
+/** true: repairs and events are priced markers you stand on. false: the earlier buttons (tap the sign, then confirm). */
+const FLOOR_MARKERS = true;
 interface Peer { id: string; m: Mover; home: Pt }
 export const peers: Peer[] = []; let hungry: { i: number; m: Mover; bub: ReturnType<typeof bubble> }[] = []; let built = false; let riding: string | null = null; let served: number[] = [];
 const PEER_AT: Pt[] = [{ x: -11, z: -1.5 }, { x: 16.5, z: 8.4 }, { x: 43.2, z: 9 }];
@@ -35,14 +38,37 @@ export function enterTown(at: Pt, heading = Math.PI / 4) {
     { id: 'buka', pos: () => PLACES.buka, r: 2, label: 'Order food', on: () => free() && !engine.vehicle, act: () => useUI.getState().open({ kind: 'food' }) },
     { id: 'home', pos: () => PLACES.home, r: 1.8, label: 'Go home and rest', on: () => free() && !engine.vehicle, act: () => engine.run(() => rest()) },
     { id: 'board', pos: () => PLACES.board, r: 1.8, label: 'Community board', on: () => free() && !engine.vehicle, act: () => useUI.getState().open({ kind: 'board' }) },
-    { id: 'host', pos: () => PLACES.stage, r: 1.6, label: () => `Host a free training (${naira(HOST.cost)})`, on: () => free() && !engine.vehicle, act: () => engine.run(() => host()) },
+    ...(FLOOR_MARKERS ? [] : [{ id: 'host', pos: () => PLACES.stage, r: 1.6, label: () => `Host a free training (${naira(HOST.cost)})`, on: () => free() && !engine.vehicle, act: () => engine.run(() => host()) }]),
     { id: 'car', pos: () => ({ x: town.car.position.x, z: town.car.position.z }), r: 3, label: 'Drive', on: () => G().car !== 'none' && !engine.vehicle && town.car.visible, act: getIn },
   );
   for (const r of REPAIRS) if (!g.fixed.includes(r.id)) {
-    const b = bubble(`${icon(r.icon, 28)}`, () => (free() && !G().fixed.includes(r.id) ? above(r.at, 2.6) : null), 'g3-bub', () => engine.moveTo(r.at, town.spots.find(s => s.id === r.id) ?? null));
-    void b; town.spots.push({ id: r.id, pos: () => r.at, r: 2.4, label: `${r.name} (${naira(r.cost)})`, on: () => free() && !G().fixed.includes(r.id) && !engine.vehicle, act: () => engine.run(() => repair(r.id)) });
+    const b = bubble(`${icon(r.icon, 28)}`, () => (free() && !G().fixed.includes(r.id) ? above(r.at, 2.6) : null), 'g3-bub', () => engine.moveTo(FLOOR_MARKERS ? markAt(r) : r.at, town.spots.find(s => s.id === r.id) ?? null));
+    void b; if (!FLOOR_MARKERS) town.spots.push({ id: r.id, pos: () => r.at, r: 2.4, label: `${r.name} (${naira(r.cost)})`, on: () => free() && !G().fixed.includes(r.id) && !engine.vehicle, act: () => engine.run(() => repair(r.id)) });
   }
-  if (free()) spawnHungry(3);
+  if (FLOOR_MARKERS) layMarkers(); if (free()) spawnHungry(3);
+}
+
+// ---------- floor markers: stand still on one to pay for it ----------
+interface Marker { id: string; pad: Pad; energy: () => number; go: () => Promise<unknown>; show: () => boolean; /** Why it can't start yet, if it can't. */ block?: () => string | null; left: boolean }
+let markers: Marker[] = []; let stood: Pt = { x: 0, z: 0 }, still = 0, note = 0;
+const MARK: Record<string, { name: string; at?: Pt }> = { borehole: { name: 'Borehole', at: { x: -15.9, z: 8.1 } }, lamp: { name: 'Street light' }, pothole: { name: 'Pothole' }, bench: { name: 'Bus stop' }, drain: { name: 'Drain' } };
+const markAt = (r: { id: string; at: Pt }) => MARK[r.id].at ?? r.at;
+function layMarkers() {
+  markers.forEach(m => m.pad.off()); useUI.setState({ spending: 0 }); still = 0;
+  markers = REPAIRS.filter(r => !G().fixed.includes(r.id)).map<Marker>(r => ({ id: r.id, pad: new Pad(markAt(r), MARK[r.id].name, icon(r.icon, 96), r.cost), energy: () => energyCost('fix', r.energy) * (G().group.length ? 0.55 : 1), go: () => repair(r.id), show: () => !G().fixed.includes(r.id), left: true }));
+  markers.push({ id: 'host', pad: new Pad({ x: 53, z: 10.6 }, 'Free training', icon('people', 96), HOST.cost), energy: () => HOST.energy, go: () => host(), show: () => true, block: () => { const n = HOST.people - 1 - followers().length; return n > 0 ? `Invite ${n} more to your group first` : null; }, left: true });
+}
+/** The money is only taken when the marker is full, so stepping off early costs nothing. */
+function tickMarkers(dt: number) {
+  const on = engine.level === town && free(), p = engine.playerAt(); still = Math.hypot(p.x - stood.x, p.z - stood.z) < 0.01 && !engine.vehicle ? still + dt : 0; stood = { x: p.x, z: p.z }; note -= dt; let spending = 0;
+  for (const m of markers) {
+    const d = m.pad; d.o.visible = on && m.show(); if (!d.o.visible) continue; const here = !engine.vehicle && d.inside(p); if (!here) { m.left = true; d.paid = 0; } d.hot = here && m.left; d.tick(dt);
+    if (!d.hot || engine.acting || engine.frozen || still < 0.3) continue;
+    if (!d.paid) { const g = G(), why = m.block?.() ?? (g.money < d.cost ? `You need ${naira(d.cost - g.money)} more` : g.energy < m.energy() ? 'Too tired. Eat or rest first' : null); if (why) { m.left = false; sfx.fail(); engine.popPlayer(why, 'bad'); continue; } }
+    d.paid = Math.min(d.cost, d.paid + (dt * d.cost) / 1.2); spending = d.paid; if (note <= 0) { note = 0.1; void cash(() => v3(engine.playerAt(), 1.25), () => v3(d.at, 0.2), 1, undefined, 0); }
+    if (d.paid >= d.cost) { m.left = false; d.paid = 0; spending = 0; engine.run(m.go); }
+  }
+  if (useUI.getState().spending !== spending) useUI.setState({ spending });
 }
 
 function spawnHungry(n: number) {
@@ -125,6 +151,7 @@ export function getOut() { if (!engine.vehicle) return; const c = town.car, h = 
 
 /** Each frame in town: company gives energy back, groups follow, prompts stay right. */
 export function lifeTick(dt: number) {
+  tickMarkers(dt);
   if (engine.level !== town || !built) { if (useUI.getState().compass) useUI.setState({ compass: 0 }); return; } const g = G(); const at = engine.playerAt(); const near = peers.filter(p => p.m.p.group.visible && Math.hypot(p.m.p.pos.x - at.x, p.m.p.pos.z - at.z) < 4.2).length + (riding ? 2 : 0) + (engine.vehicle ? followers().length : 0);
   if (free() && near && g.energy < 100 && !engine.frozen) g.addEnergy(dt * 0.45 * Math.min(3, near), true); if (useUI.getState().compass !== near) useUI.setState({ compass: near });
   if (!engine.vehicle) followers().forEach((f, i) => { const d = Math.hypot(f.m.p.pos.x - at.x, f.m.p.pos.z - at.z); if (d > 3.2 + i && !f.m.locked && (!f.m.path.length || Math.random() < dt * 2)) { f.m.speed = d > 8 ? 6 : 4.8; f.m.go({ x: at.x + (i ? 1.3 : -1.3), z: at.z + 1.2 }); } else if (d < 2 && f.m.path.length) f.m.stop(); });
